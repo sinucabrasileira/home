@@ -305,9 +305,9 @@
         <div class="match-type-grid">
           <button id="chooseOnlineBtn" class="mode-card" type="button">
             <div class="mode-emoji">🌐</div>
-            <strong>Online (WebSocket)</strong>
-            <span>Conecte-se a um servidor WebSocket e enfrente outro jogador em tempo real.</span>
-            <span class="mode-tag">WebSocket</span>
+            <strong>Online (PeerJS)</strong>
+            <span>Compartilhe seu código ou consulte um desafio de outro jogador.</span>
+            <span class="mode-tag">Multijogador online</span>
           </button>
           <button id="chooseBotBtn" class="mode-card" type="button">
             <div class="mode-emoji">🤖</div>
@@ -325,12 +325,27 @@
 
         <div id="botConfigBox" class="ws-box hidden"><strong>Escolha seu adversário</strong><small>Quanto maior o nível, mais precisa a mira e a escolha das tacadas.</small><div id="botGrid" class="bot-grid"></div></div>
         <div id="wsConfigBox" class="ws-box hidden">
+          <strong>Seu desafio online</strong>
+          <small id="peerOwnConditions"></small>
           <div class="ws-row">
-            <input id="wsUrlInput" class="ws-input" type="text" value="wss://echo.websocket.events" placeholder="wss://seu-servidor-websocket" aria-label="URL do servidor WebSocket" />
-            <input id="wsRoomInput" class="ws-input" type="text" value="sala-sinuca-1" placeholder="Código da sala" aria-label="Código da sala" style="max-width:160px;" />
-            <button id="wsConnectBtn" class="btn-game" type="button" style="padding:8px 16px;">Conectar e Jogar</button>
+            <input id="peerCode" class="ws-input" readonly placeholder="Gerando código…" aria-label="Seu código" style="max-width:180px;font: bold 18px monospace;letter-spacing:3px">
+            <button id="peerCopy" class="secondary-button" type="button" disabled>Copiar código</button>
+            <button id="peerNew" class="secondary-button" type="button">Novo código</button>
           </div>
-          <div id="wsStatusText" class="ws-status">Informe a URL do WebSocket e a sala para conectar.</div>
+          <small>Envie seu código ao adversário ou consulte o desafio dele.</small>
+          <div class="ws-row">
+            <input id="peerTarget" class="ws-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código do adversário" aria-label="Código do adversário" style="text-transform:uppercase">
+            <button id="peerSearch" class="btn-game" type="button" disabled>Consultar desafio</button>
+          </div>
+          <div id="peerOffer" class="ws-box hidden" style="margin-top:0">
+            <strong>Condições do desafio</strong>
+            <div id="peerOfferText"></div>
+            <div class="ws-row">
+              <button id="peerAccept" class="btn-game" type="button">Aceitar</button>
+              <button id="peerDecline" class="secondary-button" type="button">Recusar</button>
+            </div>
+          </div>
+          <div id="wsStatusText" class="ws-status" role="status" aria-live="polite"></div>
         </div>
 
         <div class="back-row">
@@ -468,6 +483,7 @@
     </div>
   </div>
 
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script>
     (() => {
       const canvas = document.getElementById('gameCanvas');
@@ -575,22 +591,14 @@
       const botConfigBox = document.getElementById('botConfigBox');
       try { profileName.value = localStorage.getItem('sinucaPlayerName') || ''; } catch (_) {}
       profileName.addEventListener('input', () => { try { localStorage.setItem('sinucaPlayerName', profileName.value.trim()); } catch (_) {} });
-      function playerName(n) { return n === 1 ? (profileName.value.trim() || 'Jogador 1') : matchType === 'bot' ? botNames[botLevel-1] : 'Jogador 2'; }
+      function playerName(n) { if(matchType==='online' && netNames) return netNames[n]; return n === 1 ? (profileName.value.trim() || 'Jogador 1') : matchType === 'bot' ? botNames[botLevel-1] : 'Jogador 2'; }
       let matchType = 'local'; // 'online' | 'bot' | 'local'
-      let wsSocket = null;
-      let wsConnected = false;
-      let wsRoom = 'sala-sinuca-1';
-
+      let netPeer=null, netConn=null, netCode='', netRole='', netOffer=null;
+      let netMatch='', netNames=null, netPlayer=0, netSeq=0, netTimeout=null;
+      let netActive=false, netWaiting=false, netRematch=false;
       let balls = [];
       let openingShot = true;
-      let onlineRackRound = 0;
-      function rackRandom() {
-        if (matchType !== 'online') return Math.random;
-        // Same room and round produce the same rack on both clients.
-        let seed = 2166136261;
-        for (const c of `${wsRoom}:${gameMode}:${onlineRackRound++}`) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619);
-        return () => { seed = (Math.imul(seed,1664525)+1013904223) >>> 0; return seed / 4294967296; };
-      }
+      function rackRandom() { return Math.random; }
       let remoteBreakVariation = null;
       let cueBall = null;
       let penaltyBall = null;
@@ -628,9 +636,6 @@
       const chooseLocalBtn = document.getElementById('chooseLocalBtn');
       const backToModeBtn = document.getElementById('backToModeBtn');
       const wsConfigBox = document.getElementById('wsConfigBox');
-      const wsUrlInput = document.getElementById('wsUrlInput');
-      const wsRoomInput = document.getElementById('wsRoomInput');
-      const wsConnectBtn = document.getElementById('wsConnectBtn');
       const wsStatusText = document.getElementById('wsStatusText');
 
       const p1Name = document.getElementById('p1Name');
@@ -840,7 +845,7 @@
       }
 
       function updateDpadUI() {
-        const locked = isMoving || gameOver || !startScreen.classList.contains('hidden') || (matchType === 'bot' && currentPlayer === 2);
+        const locked = isMoving || gameOver || !startScreen.classList.contains('hidden') || turnLocked();
         const activeOsc = isPowerOscillating && !locked;
         dpadUp.disabled = locked;
         dpadDown.disabled = locked;
@@ -963,6 +968,9 @@
       }
 
       function openModeSelection() {
+        if(netActive) netMatchSend('leave');
+        stopOnline();
+        matchType='local';
         clearTimeout(botThinkTimer);
         stopPowerOscillation(true);
         cancelStickDrag();
@@ -995,7 +1003,9 @@
           p2Icon.textContent = '🤖';
         } else if (matchType === 'online') {
           p1Name.textContent = playerName(1);
-          p2Name.textContent = `Oponente (${wsRoom})`;
+          p2Name.textContent = playerName(2);
+          if(netPlayer===1) p1Name.textContent += " (você)";
+          if(netPlayer===2) p2Name.textContent += " (você)";
           p2Icon.textContent = '🌐';
         } else {
           p1Name.textContent = playerName(1);
@@ -1005,66 +1015,299 @@
       }
 
       function launchMatch(type) {
+        if(type!=='online') stopOnline();
         matchType = type;
-        onlineRackRound = 0;
         applyMatchTypeLabels();
         startScreen.classList.add('hidden');
         initGame();
       }
 
-      function connectWebSocketAndStart() {
-        const url = (wsUrlInput.value || '').trim();
-        wsRoom = ((wsRoomInput.value || 'sala-sinuca-1').trim() || 'sala-sinuca-1') + ':' + tableDifficulty;
-        if (!url) {
-          wsStatusText.textContent = 'Digite uma URL WebSocket válida (ex: wss://...).';
+      // PeerJS / WebRTC: somente partidas recreativas. O anfitrião valida
+      // os turnos e publica o estado final usando o motor de física original.
+      const PEER_PREFIX = 'sinucabrasileira-v1-';
+      const $peer = id => document.getElementById(id);
+      const peerStatus = msg => wsStatusText.textContent = msg;
+      const localName = () => (profileName.value.trim() || 'Jogador').slice(0,24);
+      const cleanName = n => typeof n === 'string' ? n.trim().slice(0,24) || 'Jogador' : 'Jogador';
+      const modeName = m => m === 'bolinho' ? 'Bolinho • 3 bolas' : 'Par ou Ímpar • Regra Suja';
+      const validMode = m => m === 'bolinho' || m === 'par_impar';
+      const validTable = t => ['mole','media','dura'].includes(t);
+      function onlineCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        return Array.from(crypto.getRandomValues(new Uint8Array(6)), n => chars[n % chars.length]).join('');
+      }
+      function turnLocked() {
+        return (matchType === 'bot' && currentPlayer === 2) ||
+          (matchType === 'online' && (!netActive || !netConn?.open || netWaiting || netRematch || currentPlayer !== netPlayer));
+      }
+      function netSend(type, fields = {}) {
+        if (!netConn?.open) return false;
+        try { netConn.send({v:1,type, ...fields}); return true; }
+        catch (_) { netLost('Falha na conexão.'); return false; }
+      }
+      function netMatchSend(type, fields = {}) { return netSend(type,{match:netMatch,...fields}); }
+      function netTimer(ms, fn) {
+        clearTimeout(netTimeout);
+        netTimeout = setTimeout(fn, ms);
+      }
+      function hideOffer() {
+        $peer('peerOffer').classList.add('hidden');
+        $peer('peerAccept').disabled = false;
+        $peer('peerDecline').disabled = false;
+      }
+      function refreshPeerLobby() {
+        $peer('peerCode').value = netPeer?.open ? netCode : '';
+        $peer('peerCopy').disabled = !netPeer?.open;
+        $peer('peerSearch').disabled = !netPeer?.open || !!netConn;
+        $peer('peerNew').disabled = false;
+        $peer('peerOwnConditions').textContent = modeName(gameMode)+' • '+tableNames[tableDifficulty];
+      }
+      function closeConnection() {
+        clearTimeout(netTimeout);
+        const c = netConn;
+        netConn = null;
+        netRole = ''; netOffer = null; netMatch = ''; netWaiting = false; netActive = false; netRematch = false;
+        hideOffer();
+        if (c) try { c.close(); } catch (_) {}
+        refreshPeerLobby();
+      }
+      function stopOnline() {
+        closeConnection();
+        const p = netPeer;
+        netPeer = null; netCode = ''; netMatch = ''; netNames = null; netPlayer = 0;
+        if (p) try { p.destroy(); } catch (_) {}
+        refreshPeerLobby();
+      }
+      function netLost(msg) {
+        const playing = matchType === 'online' && startScreen.classList.contains('hidden');
+        closeConnection();
+        if (playing) {
+          isMoving = false;
+          stopPowerOscillation(true);
+          cancelStickDrag(true);
+          clearAimPointer();
+          updateHUD();
+          openModeSelection();
+          showToast(msg+' Volte ao modo online para um novo desafio.',5000);
+          // O menu sobrepõe o toast da mesa; mantenha a mensagem também no lobby.
+          openMatchTypeSelection(gameMode);
+          wsConfigBox.classList.remove('hidden');
+        }
+        peerStatus(msg);
+      }
+      function openPeerLobby() {
+        if (netPeer) { refreshPeerLobby(); return; }
+        if (typeof Peer === 'undefined') {
+          peerStatus('PeerJS indisponível. Verifique sua internet e recarregue a página.');
           return;
         }
-        try {
-          if (wsSocket && wsSocket.readyState <= 1) {
-            wsSocket.close();
+        netCode = onlineCode();
+        peerStatus('Gerando seu código e conectando ao PeerJS…');
+        let p;
+        try { p = new Peer(PEER_PREFIX+netCode, {debug:0}); }
+        catch (_) { peerStatus('Não foi possível iniciar o PeerJS.'); return; }
+        netPeer = p;
+        refreshPeerLobby();
+        netTimer(15000, () => { if(netPeer===p && !p.open) { stopOnline(); peerStatus('Tempo de conexão esgotado. Clique em Novo código.'); } });
+        p.on('open', () => {
+          if (netPeer !== p) return;
+          clearTimeout(netTimeout);
+          refreshPeerLobby();
+          peerStatus('Compartilhe seu código ou consulte o código de outro jogador.');
+        });
+        p.on('connection', c => {
+          if (netPeer !== p || netConn || wsConfigBox.classList.contains('hidden') || startScreen.classList.contains('hidden')) {
+            c.on('open', () => { try { c.send({v:1,type:'busy'}); } catch (_) {} setTimeout(()=>c.close(),500); });
+            return;
           }
-          wsStatusText.textContent = `Conectando em ${url} (sala ${wsRoom})...`;
-          const socket = new WebSocket(url);
-          wsSocket = socket;
-          wsConnected = false;
-
-          socket.addEventListener('open', () => {
-            wsConnected = true;
-            wsStatusText.textContent = `Conectado na sala "${wsRoom}"! Iniciando partida...`;
-            socket.send(JSON.stringify({ type: 'join', room: wsRoom, gameMode }));
-            launchMatch('online');
-          });
-
-          socket.addEventListener('message', ev => {
-            try {
-              const data = JSON.parse(ev.data);
-              if (data && data.type === 'shot' && data.room === wsRoom && !isMoving && !gameOver) {
-                aimAngle = Number(data.aimAngle) || 0;
-                spinX = Number(data.spinX) || 0;
-                spinY = Number(data.spinY) || 0;
-                cueElevation = Number(data.cueElevation) || 0;
-                shotPower = clamp(Number(data.shotPower) || 0.45, 0.01, 1);
-                syncAngleControls();
-                syncElevationUI();
-                remoteBreakVariation = data.breakVariation || null;
-                shoot(true);
-              }
-            } catch (_) {}
-          });
-
-          socket.addEventListener('close', () => {
-            wsConnected = false;
-            if (matchType === 'online' && startScreen.classList.contains('hidden')) {
-              showToast('Conexão WebSocket encerrada.', 2500);
-            }
-          });
-
-          socket.addEventListener('error', () => {
-            wsStatusText.textContent = 'Falha ao conectar no WebSocket. Verifique o endereço e tente novamente.';
-          });
-        } catch (err) {
-          wsStatusText.textContent = 'URL WebSocket inválida.';
+          attachPeerConnection(c,'host');
+        });
+        p.on('error', err => {
+          if (netPeer !== p) return;
+          if (err.type === 'unavailable-id') {
+            stopOnline(); openPeerLobby(); return;
+          }
+          if (err.type === 'peer-unavailable' && netRole === 'guest') { netLost('Código não encontrado ou jogador indisponível.'); return; }
+          if (netActive && netConn?.open) return; // sinalização não encerra um DataChannel ativo
+          if (netConn) netLost('Não foi possível conectar ao adversário. Tente novamente.');
+          else { stopOnline(); peerStatus('Não foi possível conectar ao serviço PeerJS. Tente um novo código.'); }
+        });
+        p.on('disconnected', () => {
+          if(netPeer!==p) return;
+          if(netConn?.open) return;
+          stopOnline(); peerStatus('Serviço de conexão desconectado. Clique em Novo código.');
+        });
+        p.on('close', () => { if(netPeer===p) { netLost('Conexão encerrada.'); stopOnline(); } });
+      }
+      function searchPeer() {
+        const code = $peer('peerTarget').value.trim().toUpperCase();
+        if (!/^[A-Z0-9]{6}$/.test(code)) { peerStatus('Digite exatamente seis letras ou números.'); return; }
+        if (code === netCode) { peerStatus('Informe o código de outro jogador.'); return; }
+        if (!netPeer?.open || netConn) return;
+        peerStatus('Consultando condições de '+code+'…');
+        try { attachPeerConnection(netPeer.connect(PEER_PREFIX+code,{reliable:true,serialization:'json'}),'guest'); }
+        catch (_) { netLost('Não foi possível consultar esse código.'); }
+      }
+      function attachPeerConnection(c, role) {
+        netConn = c; netRole = role;
+        refreshPeerLobby();
+        netTimer(15000,()=>netLost('Tempo de conexão esgotado.'));
+        c.on('open', () => {
+          if(netConn!==c) return;
+          if(role==='guest') netSend('query',{name:localName()});
+          else peerStatus('Um jogador está consultando seu desafio…');
+        });
+        c.on('data', data => {
+          if(netConn!==c || !data || data.v!==1 || typeof data.type!=='string') return;
+          try { receivePeer(data); } catch(e) { console.error('PeerJS partida:',e); netLost('Dados de partida incompatíveis.'); }
+        });
+        c.on('close', () => { if(netConn===c) netLost(netRole==='guest' && !netOffer && !netActive ? 'Consulta encerrada. Consulte outro código.' : 'O adversário saiu ou perdeu a conexão.'); });
+        c.on('error', () => { if(netConn===c) netLost('Erro na conexão com o adversário.'); });
+      }
+      function receivePeer(d) {
+        if(d.type==='busy') { netLost('Esse jogador está ocupado.'); return; }
+        if(d.type==='decline' && !netActive) { netLost('O desafio foi recusado. Seu código continua disponível.'); return; }
+        if(d.type==='query' && netRole==='host' && !netOffer && !netActive) {
+          netOffer={id:onlineCode(),host:localName(),guest:cleanName(d.name),mode:gameMode,table:tableDifficulty};
+          peerStatus(netOffer.guest+' está avaliando seu desafio.');
+          netSend('offer',{offer:netOffer});
+          netTimer(90000,()=>netLost('O convite expirou.'));
+          return;
         }
+        if(d.type==='offer' && netRole==='guest' && !netOffer && !netActive) {
+          const o=d.offer;
+          if(!o || !validMode(o.mode) || !validTable(o.table) || typeof o.id!=='string') return;
+          netOffer={id:o.id,host:cleanName(o.host),guest:localName(),mode:o.mode,table:o.table};
+          $peer('peerOfferText').textContent=netOffer.host+' • '+modeName(o.mode)+' • '+tableNames[o.table]+' • Partida recreativa';
+          $peer('peerOffer').classList.remove('hidden');
+          peerStatus('Confira as condições e aceite ou recuse.');
+          netTimer(90000,()=>netLost('O convite expirou.'));
+          return;
+        }
+        if(d.type==='accept' && netRole==='host' && netOffer && !netActive && !netMatch && d.offer===netOffer.id) {
+          netNames={1:netOffer.host,2:cleanName(d.name)};
+          gameMode=netOffer.mode; setTableDifficulty(netOffer.table);
+          netPlayer=1; netMatch=onlineCode()+onlineCode(); netSeq=0; netWaiting=true;
+          launchMatch('online');
+          netMatchSend('start',{offer:netOffer.id,names:netNames,mode:gameMode,table:tableDifficulty,state:onlineSnapshot()});
+          netTimer(15000,()=>netLost('O adversário não confirmou o início.'));
+          return;
+        }
+        if(d.type==='start' && netRole==='guest' && netOffer && netWaiting && !netMatch && d.offer===netOffer.id &&
+           d.mode===netOffer.mode && d.table===netOffer.table && typeof d.match==='string') {
+          netNames={1:netOffer.host,2:netOffer.guest}; netPlayer=2; netMatch=d.match; netSeq=0;
+          gameMode=d.mode; setTableDifficulty(d.table);
+          launchMatch('online'); applyOnlineSnapshot(d.state);
+          netMatchSend('ready');
+          netTimer(15000,()=>netLost('O anfitrião não confirmou o início.'));
+          return;
+        }
+        if(!netMatch || d.match!==netMatch) return;
+        if(d.type==='ready' && netRole==='host' && !netActive) {
+          clearTimeout(netTimeout); netWaiting=false; netActive=true; netMatchSend('go');
+          updateHUD(); showToast('Conectado! Você começa a partida.',3500); return;
+        }
+        if(d.type==='go' && netRole==='guest' && !netActive) {
+          clearTimeout(netTimeout); netWaiting=false; netActive=true;
+          updateHUD(); showToast('Conectado! '+playerName(1)+' começa a partida.',3500); return;
+        }
+        if(!netActive) return;
+        if(d.type==='shot-request' && netRole==='host') {
+          if(d.seq!==netSeq || currentPlayer!==2 || isMoving || gameOver || netRematch || !validShot(d.shot)) {
+            if(!isMoving) netMatchSend('state',{seq:netSeq,state:onlineSnapshot()});
+            return;
+          }
+          loadShot(d.shot); shoot(true); return;
+        }
+        if(d.type==='shot-start' && netRole==='guest' && d.seq===netSeq+1 && validShot(d.shot)) {
+          clearTimeout(netTimeout);
+          netSeq=d.seq; netWaiting=true;
+          loadShot(d.shot); remoteBreakVariation=d.variation;
+          shoot(true); 
+          netTimer(90000,()=>netLost('A partida deixou de receber atualizações.'));
+          return;
+        }
+        if(d.type==='state' && netRole==='guest' && d.seq>=netSeq) {
+          clearTimeout(netTimeout); netSeq=d.seq; netWaiting=false; 
+          applyOnlineSnapshot(d.state); return;
+        }
+        if(d.type==='rematch-offer') {
+          if(isMoving || (netWaiting && !netRematch)) { netMatchSend('rematch-no'); return; }
+          const agreed=netRematch || window.confirm(playerName(netPlayer===1?2:1)+' solicitou uma nova partida com as mesmas condições. Aceitar?');
+          if(!agreed) { netMatchSend('rematch-no'); return; }
+          netRematch=true; updateHUD();
+          netTimer(90000,()=>netLost('O pedido de nova partida expirou.'));
+          if(netRole==='host') restartOnlineHost(); else netMatchSend('rematch-yes');
+          return;
+        }
+        if(d.type==='rematch-yes' && netRole==='host' && netRematch) { restartOnlineHost(); return; }
+        if(d.type==='rematch-no' && netRematch) {
+          clearTimeout(netTimeout); netRematch=false; updateHUD(); showToast('O adversário recusou a nova partida.'); return;
+        }
+        if(d.type==='rematch-start' && netRole==='guest' && netRematch) {
+          clearTimeout(netTimeout); netSeq=d.seq; netRematch=false; netWaiting=false;
+          initGame(); applyOnlineSnapshot(d.state); return;
+        }
+        if(d.type==='leave') netLost('O adversário saiu da partida.');
+      }
+      function respondOffer(accept) {
+        if(!netOffer || netRole!=='guest' || !netConn?.open) return;
+        if(!accept) {
+          netSend('decline');
+          netOffer=null; hideOffer(); peerStatus('Desafio recusado. Consulte outro código.');
+          netTimer(1500,()=>{closeConnection();peerStatus('Desafio recusado. Consulte outro código.');});
+          return;
+        }
+        $peer('peerAccept').disabled=true; $peer('peerDecline').disabled=true;
+        netWaiting=true; peerStatus('Desafio aceito. Aguardando início…');
+        netSend('accept',{offer:netOffer.id,name:netOffer.guest});
+        netTimer(15000,()=>netLost('O anfitrião não iniciou a partida.'));
+      }
+      function onlineSnapshot() {
+        return {balls,openingShot,currentPlayer,playerParity,gameOver,aimAngle,
+          message:toastEl.textContent, result:gameOver ? {emoji:modalEmoji.textContent,title:modalTitle.textContent,reason:modalReason.textContent}:null};
+      }
+      function applyOnlineSnapshot(s) {
+        if(!s || !Array.isArray(s.balls) || s.balls.length!==(gameMode==='bolinho'?4:16) ||
+           ![1,2].includes(s.currentPlayer) || !s.playerParity) throw new Error('Estado inválido');
+        balls=s.balls.map(b=>({...b}));
+        cueBall=balls.find(b=>b.isCue); penaltyBall=balls.find(b=>b.isPenalty)||null;
+        if(!cueBall) throw new Error('Branca ausente');
+        openingShot=!!s.openingShot; currentPlayer=s.currentPlayer;
+        playerParity={1:s.playerParity[1],2:s.playerParity[2]};
+        const newResult=!!s.gameOver && !gameOver;
+        gameOver=!!s.gameOver; isMoving=false; curveRate=0; cueStrikeAnim=0;
+        firstHitBall=null; pocketedThisTurn=[]; scratchThisTurn=false; hitRailBeforeFirstBall=false;
+        aimAngle=Number(s.aimAngle)||0; guideKey=''; guideMemo=null;
+        stopPowerOscillation(true); cancelStickDrag(); clearAimPointer();
+        resetShotModifiersAfterShot(); syncAngleControls(); syncPowerUI();
+        if(gameOver && s.result) {
+          if(newResult) playSound(s.result.emoji==='🏆'?'win':'lose');
+          modalEmoji.textContent=s.result.emoji; modalTitle.textContent=s.result.title; modalReason.textContent=s.result.reason;
+          gameOverModal.classList.remove('hidden');
+        } else gameOverModal.classList.add('hidden');
+        updateHUD();
+        if(s.message) showToast(String(s.message),3500);
+      }
+      function shotPacket() { return {aimAngle,spinX,spinY,cueElevation,shotPower}; }
+      function validShot(s) {
+        return s && ['aimAngle','spinX','spinY','cueElevation','shotPower'].every(k=>Number.isFinite(s[k])) &&
+          Math.abs(s.aimAngle)<100000 && Math.hypot(s.spinX,s.spinY)<=.781 && s.cueElevation>=0 && s.cueElevation<=60 &&
+          s.shotPower>0 && s.shotPower<=1;
+      }
+      function loadShot(s) {
+        aimAngle=s.aimAngle; applySpinPosition(s.spinX,s.spinY);
+        cueElevation=s.cueElevation; shotPower=s.shotPower; syncAngleControls(); syncElevationUI(); syncPowerUI();
+      }
+      function requestRestart() {
+        if(matchType!=='online') { initGame(); return; }
+        if(!netActive || !netConn?.open || isMoving || netWaiting || netRematch) return;
+        netRematch=true; updateHUD(); netMatchSend('rematch-offer'); showToast('Aguardando o adversário aceitar a nova partida.',4500);
+        netTimer(90000,()=>netLost('O pedido de nova partida expirou.'));
+      }
+      function restartOnlineHost() {
+        clearTimeout(netTimeout); netSeq++; netRematch=false; netWaiting=false;
+        initGame(); netMatchSend('rematch-start',{seq:netSeq,state:onlineSnapshot()});
       }
 
       function createCueBall() {
@@ -1328,7 +1571,9 @@
             : 'Regra suja • A definir';
         }
 
-        const botTurnLocked = matchType === 'bot' && currentPlayer === 2;
+        const botTurnLocked = turnLocked();
+        restartBtn.disabled = matchType==='online' && (!netActive || isMoving || netWaiting || netRematch);
+        modalRestartBtn.disabled = restartBtn.disabled;
         openSpinModalBtn.disabled = isMoving || gameOver || botTurnLocked;
         angleCueBtn.disabled = isMoving || gameOver || botTurnLocked;
         elevationSlider.disabled = isMoving || gameOver || botTurnLocked;
@@ -1371,7 +1616,7 @@
       function shoot(fromRemoteOrBot = false) {
         if (!fromRemoteOrBot && getComputedStyle(document.getElementById("rotateNotice")).display !== "none") return;
         if (isMoving || gameOver || cueBall.pocketed || !startScreen.classList.contains('hidden')) return;
-        if (matchType === 'bot' && currentPlayer === 2 && !fromRemoteOrBot) return;
+        if (!fromRemoteOrBot && turnLocked()) return;
         stopPowerOscillation(false);
         if (shotPower <= 0) {
           shotPower = 0;
@@ -1380,13 +1625,22 @@
           showToast('Tacada cancelada: ajuste a mira e puxe para baixo para disparar.', 2000);
           return;
         }
+        if(matchType==='online' && netRole==='guest' && !fromRemoteOrBot) {
+          const packet=shotPacket();
+          netWaiting=true;
+          if(netMatchSend('shot-request',{seq:netSeq,shot:packet})) {
+            stopPowerOscillation(true); clearAimPointer(); updateHUD();
+            netTimer(15000,()=>netLost('O anfitrião não respondeu à tacada.'));
+          }
+          return;
+        }
         try { ensureAudio(); } catch (e) {}
         setAimingState(false);
 
         // Microvariações somente na abertura; o mesmo valor é transmitido ao adversário.
         let breakVariation = { angle:0, speed:1 };
         if (openingShot) {
-          if (matchType === 'online' && fromRemoteOrBot) {
+          if (matchType === 'online' && netRole==='guest' && fromRemoteOrBot) {
             const v = remoteBreakVariation;
             if (v) breakVariation = { angle:clamp(Number(v.angle)||0,-.025,.025), speed:clamp(Number(v.speed)||1,.96,1.04) };
           } else {
@@ -1396,19 +1650,9 @@
         openingShot = false;
         remoteBreakVariation = null;
 
-        if (matchType === 'online' && wsSocket && wsConnected && !fromRemoteOrBot) {
-          try {
-            wsSocket.send(JSON.stringify({
-              type: 'shot',
-              room: wsRoom,
-              aimAngle,
-              spinX,
-              spinY,
-              cueElevation,
-              shotPower,
-              breakVariation,
-            }));
-          } catch (_) {}
+        if(matchType==='online' && netRole==='host') {
+          netSeq++;
+          if(!netMatchSend('shot-start',{seq:netSeq,shot:shotPacket(),variation:breakVariation})) return;
         }
 
         const speed = shotSpeed() * breakVariation.speed;
@@ -1805,7 +2049,13 @@
         if (!anyMoving) {
           isMoving = false;
           curveRate = 0;
-          evaluateTurn();
+          if(matchType==='online' && netRole==='guest') {
+            // A simulação local serve à animação; somente o anfitrião decide regras e resultado.
+            updateHUD();
+          } else {
+            evaluateTurn();
+            if(matchType==='online' && netRole==='host') netMatchSend('state',{seq:netSeq,state:onlineSnapshot()});
+          }
         }
       }
 
@@ -2290,7 +2540,7 @@
       }
 
       function drawAimAndCue() {
-        if (isMoving || gameOver || cueBall.pocketed) return;
+        if (isMoving || gameOver || cueBall.pocketed || (matchType==='online' && turnLocked())) return;
         const hit = getAimGuide();
 
         ctx.save();
@@ -2364,7 +2614,7 @@
 
       let activeAimPointerId = null, aimGrabOffset = 0;
       function aimAt(p) {
-        if (isMoving || gameOver || cueBall.pocketed || (matchType === 'bot' && currentPlayer === 2)) return;
+        if (isMoving || gameOver || cueBall.pocketed || turnLocked()) return;
         if (p && Math.hypot(p.x - cueBall.x, p.y - cueBall.y) > 5) {
           aimAngle = Math.atan2(cueBall.y - p.y, cueBall.x - p.x) + aimGrabOffset;
           syncAngleControls();
@@ -2378,7 +2628,7 @@
       }
       canvas.addEventListener('pointerdown', e => {
         if (e.button !== 0 || isMoving || gameOver || stickDrag || activeAimPointerId !== null ||
-            !startScreen.classList.contains('hidden') || (matchType === 'bot' && currentPlayer === 2)) return;
+            !startScreen.classList.contains('hidden') || turnLocked()) return;
         const p = getCanvasPoint(e);
         if (!isPointNearCue(p)) return;
         e.preventDefault();
@@ -2401,7 +2651,7 @@
 
       let heldDir = null;
       function stepDirectionalAim(dir, dtFactor = 1) {
-        if (!canPrepareShot() || (matchType === 'bot' && currentPlayer === 2)) return;
+        if (!canPrepareShot() || turnLocked()) return;
         const turnSpeed = 0.0005 * dtFactor;
         if (dir === 'left') {
           aimAngle -= turnSpeed;
@@ -2419,7 +2669,7 @@
         const startHold = e => {
           if (e.button !== undefined && e.button !== 0) return;
           e.preventDefault();
-          if (!canPrepareShot() || (matchType === 'bot' && currentPlayer === 2)) return;
+          if (!canPrepareShot() || turnLocked()) return;
           heldDir = dir;
           btn.classList.add('pressed');
           setAimingState(true);
@@ -2443,7 +2693,7 @@
 
       dpadCenter.addEventListener('click', e => {
         e.preventDefault();
-        if (matchType === 'bot' && currentPlayer === 2) return;
+        if (turnLocked()) return;
         togglePowerOscillationAndShoot();
       });
 
@@ -2456,7 +2706,7 @@
       let stickDrag = null;
       function canPrepareShot() {
         if (getComputedStyle(document.getElementById("rotateNotice")).display !== "none") return false;
-        return !isMoving && !gameOver && cueBall && !cueBall.pocketed && startScreen.classList.contains('hidden');
+        return !turnLocked() && !isMoving && !gameOver && cueBall && !cueBall.pocketed && startScreen.classList.contains('hidden');
       }
       function updatePowerFromStick(clientY) {
         if (!stickDrag || !canPrepareShot() || !Number.isFinite(clientY)) return;
@@ -2481,7 +2731,7 @@
         if (notify) showToast('Tacada cancelada: ajuste a mira e puxe novamente.', 1800);
       }
       stickTrack.addEventListener('pointerdown', e => {
-        if (e.button !== 0 || !canPrepareShot() || stickDrag || activeAimPointerId !== null || (matchType === 'bot' && currentPlayer === 2)) return;
+        if (e.button !== 0 || !canPrepareShot() || stickDrag || activeAimPointerId !== null || turnLocked()) return;
         e.preventDefault();
         stopPowerOscillation(false);
         stickDrag = { id: e.pointerId, startY: e.clientY, startPower: shotPower };
@@ -2511,7 +2761,7 @@
       });
 
       stickTrack.addEventListener('keydown', e => {
-        if (!canPrepareShot() || stickDrag || (matchType === 'bot' && currentPlayer === 2)) return;
+        if (!canPrepareShot() || stickDrag || turnLocked()) return;
         const pct = Math.round(shotPower * 100);
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelStickDrag(true); return; }
         if (e.key === 'Enter' || e.code === 'Space') {
@@ -2536,7 +2786,7 @@
           return;
         }
         if (e.target && /INPUT|BUTTON|TEXTAREA/.test(e.target.tagName)) return;
-        if (!startScreen.classList.contains('hidden') || (matchType === 'bot' && currentPlayer === 2)) return;
+        if (!startScreen.classList.contains('hidden') || turnLocked()) return;
         if (e.code === 'Space') {
           e.preventDefault();
           if (!stickDrag && !isMoving && !gameOver) {
@@ -2553,7 +2803,7 @@
       });
 
       function updateBigSpinFromEvent(e) {
-        if (isMoving || gameOver) return;
+        if (isMoving || gameOver || turnLocked()) return;
         const rect = bigSpinBall.getBoundingClientRect();
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
@@ -2577,7 +2827,7 @@
       bigSpinBall.addEventListener('pointercancel', () => { draggingBigSpin = false; });
 
       openSpinModalBtn.addEventListener('click', () => {
-        if (isMoving || gameOver) return;
+        if (isMoving || gameOver || turnLocked()) return;
         anglePopover.classList.add('hidden');
         angleCueBtn.classList.remove('active');
         spinModal.classList.remove('hidden');
@@ -2588,12 +2838,12 @@
       });
 
       resetSpinBtn.addEventListener('click', () => {
-        if (isMoving || gameOver) return;
+        if (isMoving || gameOver || turnLocked()) return;
         applySpinPosition(0, 0);
       });
 
       angleCueBtn.addEventListener('click', () => {
-        if (isMoving || gameOver) return;
+        if (isMoving || gameOver || turnLocked()) return;
         const willOpen = anglePopover.classList.contains('hidden');
         anglePopover.classList.toggle('hidden', !willOpen);
         angleCueBtn.classList.toggle('active', willOpen);
@@ -2607,19 +2857,19 @@
       });
 
       angleSlider.addEventListener('input', () => {
-        if (isMoving || gameOver) return;
+        if (isMoving || gameOver || turnLocked()) return;
         const deg = Number(angleSlider.value);
         aimAngle = (deg * Math.PI) / 180;
         angleMiniLabel.textContent = `${deg}°`;
       });
 
       elevationSlider.addEventListener('input', () => {
-        if (isMoving) return;
+        if (isMoving || turnLocked()) return;
         cueElevation = Number(elevationSlider.value);
         syncElevationUI();
       });
 
-      function chooseTableFor(mode){ gameMode=mode; stepModeView.classList.add('hidden'); stepMatchTypeView.classList.add('hidden'); document.getElementById('stepTableView').classList.remove('hidden'); }
+      function chooseTableFor(mode){ stopOnline(); gameMode=mode; stepModeView.classList.add('hidden'); stepMatchTypeView.classList.add('hidden'); document.getElementById('stepTableView').classList.remove('hidden'); }
       selectBolinhoBtn.addEventListener('click', () => chooseTableFor('bolinho'));
       selectParImparBtn.addEventListener('click', () => chooseTableFor('par_impar'));
       document.querySelectorAll('[data-table]').forEach(btn=>btn.addEventListener('click',()=>{setTableDifficulty(btn.dataset.table);document.getElementById('stepTableView').classList.add('hidden');openMatchTypeSelection(gameMode);selectedModeBadge.textContent+=' • '+tableNames[tableDifficulty];}));
@@ -2628,15 +2878,25 @@
       chooseOnlineBtn.addEventListener('click', () => {
         botConfigBox.classList.add('hidden');
         wsConfigBox.classList.toggle('hidden');
+        if(wsConfigBox.classList.contains('hidden')) stopOnline(); else openPeerLobby();
       });
-      wsConnectBtn.addEventListener('click', connectWebSocketAndStart);
-      chooseBotBtn.addEventListener('click', () => { wsConfigBox.classList.add('hidden'); botConfigBox.classList.toggle('hidden'); });
+      $peer('peerNew').addEventListener('click',()=>{stopOnline();openPeerLobby();});
+      $peer('peerCopy').addEventListener('click',async()=>{
+        try { await navigator.clipboard.writeText(netCode); peerStatus('Código copiado: '+netCode); }
+        catch (_) { $peer('peerCode').select(); peerStatus('Selecione e copie seu código: '+netCode); }
+      });
+      $peer('peerTarget').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);});
+      $peer('peerTarget').addEventListener('keydown',e=>{if(e.key==='Enter') searchPeer();});
+      $peer('peerSearch').addEventListener('click',searchPeer);
+      $peer('peerAccept').addEventListener('click',()=>respondOffer(true));
+      $peer('peerDecline').addEventListener('click',()=>respondOffer(false));
+      chooseBotBtn.addEventListener('click', () => { stopOnline(); wsConfigBox.classList.add('hidden'); botConfigBox.classList.toggle('hidden'); });
       botNames.forEach((name,i) => { const btn=document.createElement('button'); btn.type='button'; btn.className='bot-choice'; btn.textContent=`Nível ${i+1} — ${name}`; btn.addEventListener('click',()=>{botLevel=i+1;launchMatch('bot');}); document.getElementById('botGrid').appendChild(btn); });
       chooseLocalBtn.addEventListener('click', () => launchMatch('local'));
 
-      restartBtn.addEventListener('click', initGame);
+      restartBtn.addEventListener('click', requestRestart);
       menuBtn.addEventListener('click', openModeSelection);
-      modalRestartBtn.addEventListener('click', initGame);
+      modalRestartBtn.addEventListener('click', requestRestart);
       modalMenuBtn.addEventListener('click', openModeSelection);
 
       function resizeRenderCanvas() {
@@ -2707,7 +2967,7 @@
         if (heldDir && canPrepareShot()) {
           stepDirectionalAim(heldDir, stepFactor);
         }
-        if (isPowerOscillating && canPrepareShot() && !(matchType === 'bot' && currentPlayer === 2)) {
+        if (isPowerOscillating && canPrepareShot() && !turnLocked()) {
           const cycleSpeed = 0.0145 * stepFactor;
           shotPower += oscDir * cycleSpeed;
           if (shotPower >= 1) {
