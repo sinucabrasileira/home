@@ -269,46 +269,17 @@
 </head>
 <body>
   <div id="rotateNotice" role="alert"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="29" y="10" width="26" height="49" rx="5" transform="rotate(35 42 35)"/><path d="M13 40 A29 29 0 0 0 57 66 M48 66 L58 66 L57 56" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Gire o celular</strong><p>Para jogar, use a tela na horizontal.</p></div>
-  <div id="startScreen" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+  <div id="startScreen" role="dialog" aria-modal="true" aria-label="Menu Sinuca Brasileira">
     <div class="panel start-card">
-      <div id="stepModeView">
-        <span class="start-badge">Sinuca Brasileira 2D</span>
-        <h1 id="startTitle">Escolha a Modalidade</h1>
-        <p class="subtitle">Primeiro escolha a modalidade, depois defina se quer jogar Online, contra Bot ou Local.</p>
+      <div id="stepMatchTypeView">
+        <h1 id="startTitle">Sinuca Brasileira 2D</h1>
         <label class="profile-field">Seu nome <input id="profileName" class="ws-input" maxlength="24" placeholder="Digite seu nome ou apelido" autocomplete="nickname"></label>
-        <div class="mode-grid">
-          <button id="selectBolinhoBtn" class="mode-card" type="button">
-            <div class="mode-emoji">🎯</div>
-            <strong>Bolinho • 3 Bolas</strong>
-            <span>Acerte pelo menos uma bola alvo. Suicidar a branca ou errar de bola perde na hora. Quem matar a última bola vence!</span>
-            <span class="mode-tag">Clássico rápido</span>
-          </button>
-          <button id="selectParImparBtn" class="mode-card" type="button">
-            <div class="mode-emoji">⚖️</div>
-            <strong>Par ou Ímpar • Regra Suja</strong>
-            <span>Mesa aberta: encaçape apenas pares ou apenas ímpares na mesma tacada para definir seu grupo. Se caírem dos dois tipos, continua a definir. Bola 1 antes da hora perde; faltas dão castigo.</span>
-            <span class="mode-tag">Regra suja + castigo</span>
-          </button>
-        </div>
-      </div>
-
-      <div id="stepTableView" class="hidden">
-        <span class="start-badge">Dificuldade da mesa</span><h2>Escolha a mesa</h2>
-        <div class="match-type-grid">
-          <button class="mode-card" data-table="mole"><strong>Mesa Mole</strong><span>Caçapas originais, mais abertas.</span></button>
-          <button class="mode-card" data-table="media"><strong>Mesa Média</strong><span>Caçapas mais fechadas.</span></button>
-          <button class="mode-card" data-table="dura"><strong>Mesa Dura</strong><span>Abertura quase do tamanho da bola.</span></button>
-        </div><div class="back-row"><button id="backFromTable" class="secondary-button">Voltar</button></div>
-      </div>
-      <div id="stepMatchTypeView" class="hidden">
-        <span class="start-badge" id="selectedModeBadge">Modalidade selecionada</span>
         <h2>Como você quer jogar?</h2>
-        <p class="subtitle">Escolha o tipo de partida para iniciar.</p>
         <div class="match-type-grid">
           <button id="chooseOnlineBtn" class="mode-card" type="button">
             <div class="mode-emoji">🌐</div>
-            <strong>Online (PeerJS)</strong>
-            <span>Compartilhe seu código ou consulte um desafio de outro jogador.</span>
+            <strong>Online</strong>
+            <span>Crie um desafio ou entre pelo código de outro jogador.</span>
             <span class="mode-tag">Multijogador online</span>
           </button>
           <button id="chooseBotBtn" class="mode-card" type="button">
@@ -325,16 +296,71 @@
           </button>
         </div>
 
-        <div id="botConfigBox" class="ws-box hidden"><strong>Escolha seu adversário</strong><small>Quanto maior o nível, mais precisa a mira e a escolha das tacadas.</small><div id="botGrid" class="bot-grid"></div></div>
+      </div>
+      <div id="stepOnlineChoice" class="hidden">
+        <span class="start-badge">Online</span>
+        <h2>Escolha como participar</h2>
+        <div class="mode-grid">
+          <button id="createChallengeBtn" class="mode-card" type="button">
+            <div class="mode-emoji">＋</div><strong>Criar desafio</strong>
+            <span>Escolha a modalidade e a mesa. Compartilhe seu código com o adversário.</span>
+          </button>
+          <button id="joinChallengeBtn" class="mode-card" type="button">
+            <div class="mode-emoji">🔗</div><strong>Entrar em desafio</strong>
+            <span>Digite o código recebido, veja as condições e aceite ou recuse.</span>
+          </button>
+        </div>
+        <div id="onlineNotice" class="ws-status" role="status" aria-live="polite"></div>
+        <div class="back-row"><button id="backFromOnline" class="secondary-button" type="button">← Voltar</button></div>
+      </div>
+      <div id="stepModeView" class="hidden">
+        <span id="modeFlowBadge" class="start-badge">Modalidade</span>
+        <h2>Escolha a modalidade</h2>
+        <div class="mode-grid">
+          <button id="selectBolinhoBtn" class="mode-card" type="button">
+            <div class="mode-emoji">🎯</div>
+            <strong>Bolinho • 3 Bolas</strong>
+            <span>Acerte pelo menos uma bola alvo. Suicidar a branca ou errar de bola perde na hora. Quem matar a última bola vence!</span>
+            <span class="mode-tag">Clássico rápido</span>
+          </button>
+          <button id="selectParImparBtn" class="mode-card" type="button">
+            <div class="mode-emoji">⚖️</div>
+            <strong>Par ou Ímpar • Regra Suja</strong>
+            <span>Mesa aberta: encaçape apenas pares ou apenas ímpares na mesma tacada para definir seu grupo. Se caírem dos dois tipos, continua a definir. Bola 1 antes da hora perde; faltas dão castigo.</span>
+            <span class="mode-tag">Regra suja + castigo</span>
+          </button>
+        </div>
+        <div class="back-row"><button id="backToModeBtn" class="secondary-button" type="button">← Voltar</button></div>
+      </div>
+      <div id="stepTableView" class="hidden">
+        <span class="start-badge" id="selectedModeBadge">Modalidade selecionada</span><h2>Escolha a mesa</h2>
+        <div class="match-type-grid">
+          <button class="mode-card" data-table="mole"><strong>Mesa Mole</strong><span>Caçapas originais, mais abertas.</span></button>
+          <button class="mode-card" data-table="media"><strong>Mesa Média</strong><span>Caçapas mais fechadas.</span></button>
+          <button class="mode-card" data-table="dura"><strong>Mesa Dura</strong><span>Abertura quase do tamanho da bola.</span></button>
+        </div>
+        <div class="back-row"><button id="backFromTable" class="secondary-button" type="button">← Voltar</button></div>
+      </div>
+      <div id="botConfigBox" class="hidden">
+        <span class="start-badge" id="botConditions"></span>
+        <h2>Escolha seu adversário</h2>
+        <small>Quanto maior o nível, mais precisa a mira e a escolha das tacadas.</small>
+        <div id="botGrid" class="bot-grid"></div>
+        <div class="back-row"><button id="backFromBot" class="secondary-button" type="button">← Voltar</button></div>
+      </div>
         <div id="wsConfigBox" class="ws-box hidden">
-          <strong>Seu desafio online</strong>
+          <strong id="peerLobbyTitle">Seu desafio online</strong>
+          <div id="peerHostControls" style="display:grid;gap:10px">
           <small id="peerOwnConditions"></small>
           <div class="ws-row">
             <input id="peerCode" class="ws-input" readonly placeholder="Gerando código…" aria-label="Seu código" style="max-width:180px;font: bold 18px monospace;letter-spacing:3px">
             <button id="peerCopy" class="secondary-button" type="button" disabled>Copiar código</button>
             <button id="peerNew" class="secondary-button" type="button">Novo código</button>
           </div>
-          <small>Envie seu código ao adversário ou consulte o desafio dele.</small>
+          <small>Envie seu código ao adversário e aguarde a aceitação.</small>
+          </div>
+          <div id="peerGuestControls" style="display:grid;gap:10px">
+          <small>Informe o código que o anfitrião enviou para consultar as condições.</small>
           <div class="ws-row">
             <input id="peerTarget" class="ws-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código do adversário" aria-label="Código do adversário" style="text-transform:uppercase">
             <button id="peerSearch" class="btn-game" type="button" disabled>Consultar desafio</button>
@@ -347,13 +373,12 @@
               <button id="peerDecline" class="secondary-button" type="button">Recusar</button>
             </div>
           </div>
+          <button id="peerRetry" type="button" class="secondary-button hidden">Reconectar</button>
+          </div>
           <div id="wsStatusText" class="ws-status" role="status" aria-live="polite"></div>
+          <div class="back-row"><button id="backFromPeer" class="secondary-button" type="button">← Voltar</button></div>
         </div>
 
-        <div class="back-row">
-          <button id="backToModeBtn" class="secondary-button" type="button">← Voltar para Modalidades</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -590,7 +615,6 @@
       const botNames = ['Katrina','Lobisomem','Nego Wallyson','Pernambuquinho','Brinquinho','Moranguinho','Noel','Maycon','Felipinho','Baianinho de Mauá'];
       let botLevel = 1;
       const profileName = document.getElementById('profileName');
-      const botConfigBox = document.getElementById('botConfigBox');
       try { profileName.value = localStorage.getItem('sinucaPlayerName') || ''; } catch (_) {}
       profileName.addEventListener('input', () => { try { localStorage.setItem('sinucaPlayerName', profileName.value.trim()); } catch (_) {} });
       function playerName(n) { if(matchType==='online' && netNames) return netNames[n]; return n === 1 ? (profileName.value.trim() || 'Jogador 1') : matchType === 'bot' ? botNames[botLevel-1] : 'Jogador 2'; }
@@ -628,8 +652,6 @@
       let oscDir = 1;
 
       const startScreen = document.getElementById('startScreen');
-      const stepModeView = document.getElementById('stepModeView');
-      const stepMatchTypeView = document.getElementById('stepMatchTypeView');
       const selectedModeBadge = document.getElementById('selectedModeBadge');
       const selectBolinhoBtn = document.getElementById('selectBolinhoBtn');
       const selectParImparBtn = document.getElementById('selectParImparBtn');
@@ -969,6 +991,15 @@
         }, duration);
       }
 
+      let menuFlow = ''; // 'host' | 'guest' | 'bot' | 'local'
+      function showMenuStep(id) {
+        for(const name of ['stepMatchTypeView','stepOnlineChoice','stepModeView','stepTableView','botConfigBox','wsConfigBox']) {
+          document.getElementById(name).classList.toggle('hidden',name!==id);
+        }
+        startScreen.classList.remove('hidden');
+        const card=startScreen.querySelector('.start-card');
+        if(card) card.scrollTop=0;
+      }
       function openModeSelection() {
         if(netActive) netMatchSend('leave');
         stopOnline();
@@ -980,22 +1011,35 @@
         isMoving = false;
         setAimingState(false);
         gameOverModal.classList.add('hidden');
-        document.getElementById("stepTableView").classList.add("hidden");
-        stepMatchTypeView.classList.add('hidden');
-        wsConfigBox.classList.add('hidden');
-        botConfigBox.classList.add('hidden');
-        stepModeView.classList.remove('hidden');
-        startScreen.classList.remove('hidden');
+        menuFlow='';
+        document.getElementById('onlineNotice').textContent='';
+        showMenuStep('stepMatchTypeView');
       }
-
-      function openMatchTypeSelection(mode) {
-        gameMode = mode;
-        selectedModeBadge.textContent = mode === 'bolinho' ? 'Bolinho • 3 Bolas' : 'Par ou Ímpar • Regra Suja';
-        stepModeView.classList.add('hidden');
-        wsConfigBox.classList.add('hidden');
-        botConfigBox.classList.add('hidden');
-        stepMatchTypeView.classList.remove('hidden');
-        startScreen.classList.remove('hidden');
+      function openOnlineChoice(message='') {
+        stopOnline();
+        menuFlow='';
+        document.getElementById('onlineNotice').textContent=message;
+        showMenuStep('stepOnlineChoice');
+      }
+      function chooseModeFlow(flow) {
+        stopOnline();
+        menuFlow=flow;
+        document.getElementById('modeFlowBadge').textContent=flow==='host'?'Criar desafio online':flow==='bot'?'Contra bot':'Local • 2 jogadores';
+        showMenuStep('stepModeView');
+      }
+      function showTableSelection() {
+        selectedModeBadge.textContent=modeName(gameMode);
+        showMenuStep('stepTableView');
+      }
+      function enterPeerLobby(role) {
+        stopOnline();
+        menuFlow=role;
+        document.getElementById('peerHostControls').classList.toggle('hidden',role!=='host');
+        document.getElementById('peerGuestControls').classList.toggle('hidden',role!=='guest');
+        document.getElementById('peerLobbyTitle').textContent=role==='host'?'Seu desafio online':'Entrar em desafio';
+        document.getElementById('peerTarget').value='';
+        showMenuStep('wsConfigBox');
+        openPeerLobby();
       }
 
       function applyMatchTypeLabels() {
@@ -1060,7 +1104,8 @@
       function refreshPeerLobby() {
         $peer('peerCode').value = netPeer?.open ? netCode : '';
         $peer('peerCopy').disabled = !netPeer?.open;
-        $peer('peerSearch').disabled = !netPeer?.open || !!netConn;
+        $peer('peerSearch').disabled = menuFlow!=='guest' || !netPeer?.open || !!netConn;
+        $peer('peerRetry').classList.toggle('hidden',menuFlow!=='guest' || !!netPeer);
         $peer('peerNew').disabled = false;
         $peer('peerOwnConditions').textContent = modeName(gameMode)+' • '+tableNames[tableDifficulty];
       }
@@ -1092,8 +1137,7 @@
           openModeSelection();
           showToast(msg+' Volte ao modo online para um novo desafio.',5000);
           // O menu sobrepõe o toast da mesa; mantenha a mensagem também no lobby.
-          openMatchTypeSelection(gameMode);
-          wsConfigBox.classList.remove('hidden');
+          openOnlineChoice(msg);
         }
         peerStatus(msg);
       }
@@ -1104,21 +1148,21 @@
           return;
         }
         netCode = onlineCode();
-        peerStatus('Gerando seu código e conectando ao PeerJS…');
+        peerStatus(menuFlow==='host'?'Gerando seu código e conectando…':'Conectando para consultar desafios…');
         let p;
         try { p = new Peer(PEER_PREFIX+netCode, {debug:0}); }
-        catch (_) { peerStatus('Não foi possível iniciar o PeerJS.'); return; }
+        catch (_) { refreshPeerLobby(); peerStatus('Não foi possível iniciar o PeerJS.'); return; }
         netPeer = p;
         refreshPeerLobby();
-        netTimer(15000, () => { if(netPeer===p && !p.open) { stopOnline(); peerStatus('Tempo de conexão esgotado. Clique em Novo código.'); } });
+        netTimer(15000, () => { if(netPeer===p && !p.open) { stopOnline(); peerStatus('Tempo de conexão esgotado. Tente reconectar.'); } });
         p.on('open', () => {
           if (netPeer !== p) return;
           clearTimeout(netTimeout);
           refreshPeerLobby();
-          peerStatus('Compartilhe seu código ou consulte o código de outro jogador.');
+          peerStatus(menuFlow==='host'?'Compartilhe seu código e aguarde o adversário.':'Informe o código do adversário.');
         });
         p.on('connection', c => {
-          if (netPeer !== p || netConn || wsConfigBox.classList.contains('hidden') || startScreen.classList.contains('hidden')) {
+          if (netPeer !== p || menuFlow!=='host' || netConn || wsConfigBox.classList.contains('hidden') || startScreen.classList.contains('hidden')) {
             c.on('open', () => { try { c.send({v:1,type:'busy'}); } catch (_) {} setTimeout(()=>c.close(),500); });
             return;
           }
@@ -1132,12 +1176,12 @@
           if (err.type === 'peer-unavailable' && netRole === 'guest') { netLost('Código não encontrado ou jogador indisponível.'); return; }
           if (netActive && netConn?.open) return; // sinalização não encerra um DataChannel ativo
           if (netConn) netLost('Não foi possível conectar ao adversário. Tente novamente.');
-          else { stopOnline(); peerStatus('Não foi possível conectar ao serviço PeerJS. Tente um novo código.'); }
+          else { stopOnline(); peerStatus('Não foi possível conectar ao serviço PeerJS. Tente novamente.'); }
         });
         p.on('disconnected', () => {
           if(netPeer!==p) return;
           if(netConn?.open) return;
-          stopOnline(); peerStatus('Serviço de conexão desconectado. Clique em Novo código.');
+          stopOnline(); peerStatus('Serviço de conexão desconectado. Tente novamente.');
         });
         p.on('close', () => { if(netPeer===p) { netLost('Conexão encerrada.'); stopOnline(); } });
       }
@@ -1145,7 +1189,7 @@
         const code = $peer('peerTarget').value.trim().toUpperCase();
         if (!/^[A-Z0-9]{6}$/.test(code)) { peerStatus('Digite exatamente seis letras ou números.'); return; }
         if (code === netCode) { peerStatus('Informe o código de outro jogador.'); return; }
-        if (!netPeer?.open || netConn) return;
+        if (menuFlow!=='guest' || !netPeer?.open || netConn) return;
         peerStatus('Consultando condições de '+code+'…');
         try { attachPeerConnection(netPeer.connect(PEER_PREFIX+code,{reliable:true,serialization:'json'}),'guest'); }
         catch (_) { netLost('Não foi possível consultar esse código.'); }
@@ -2871,18 +2915,29 @@
         syncElevationUI();
       });
 
-      function chooseTableFor(mode){ stopOnline(); gameMode=mode; stepModeView.classList.add('hidden'); stepMatchTypeView.classList.add('hidden'); document.getElementById('stepTableView').classList.remove('hidden'); }
+      function chooseTableFor(mode){ gameMode=mode; showTableSelection(); }
       selectBolinhoBtn.addEventListener('click', () => chooseTableFor('bolinho'));
       selectParImparBtn.addEventListener('click', () => chooseTableFor('par_impar'));
-      document.querySelectorAll('[data-table]').forEach(btn=>btn.addEventListener('click',()=>{setTableDifficulty(btn.dataset.table);document.getElementById('stepTableView').classList.add('hidden');openMatchTypeSelection(gameMode);selectedModeBadge.textContent+=' • '+tableNames[tableDifficulty];}));
-      document.getElementById('backFromTable').addEventListener('click',openModeSelection);
-      backToModeBtn.addEventListener('click', () => chooseTableFor(gameMode));
-      chooseOnlineBtn.addEventListener('click', () => {
-        botConfigBox.classList.add('hidden');
-        wsConfigBox.classList.toggle('hidden');
-        if(wsConfigBox.classList.contains('hidden')) stopOnline(); else openPeerLobby();
+      document.querySelectorAll('[data-table]').forEach(btn=>btn.addEventListener('click',()=>{
+        setTableDifficulty(btn.dataset.table);
+        if(menuFlow==='host') enterPeerLobby('host');
+        else if(menuFlow==='bot') {
+          document.getElementById('botConditions').textContent=modeName(gameMode)+' • '+tableNames[tableDifficulty];
+          showMenuStep('botConfigBox');
+        } else if(menuFlow==='local') launchMatch('local');
+      }));
+      document.getElementById('backFromTable').addEventListener('click',()=>showMenuStep('stepModeView'));
+      backToModeBtn.addEventListener('click',()=>menuFlow==='host'?openOnlineChoice():openModeSelection());
+      chooseOnlineBtn.addEventListener('click',()=>openOnlineChoice());
+      document.getElementById('createChallengeBtn').addEventListener('click',()=>chooseModeFlow('host'));
+      document.getElementById('joinChallengeBtn').addEventListener('click',()=>enterPeerLobby('guest'));
+      document.getElementById('backFromOnline').addEventListener('click',openModeSelection);
+      document.getElementById('backFromBot').addEventListener('click',showTableSelection);
+      document.getElementById('backFromPeer').addEventListener('click',()=>{
+        if(menuFlow==='host'){stopOnline();showTableSelection();} else openOnlineChoice();
       });
       $peer('peerNew').addEventListener('click',()=>{stopOnline();openPeerLobby();});
+      $peer('peerRetry').addEventListener('click',()=>{stopOnline();openPeerLobby();});
       $peer('peerCopy').addEventListener('click',async()=>{
         try { await navigator.clipboard.writeText(netCode); peerStatus('Código copiado: '+netCode); }
         catch (_) { $peer('peerCode').select(); peerStatus('Selecione e copie seu código: '+netCode); }
@@ -2892,9 +2947,9 @@
       $peer('peerSearch').addEventListener('click',searchPeer);
       $peer('peerAccept').addEventListener('click',()=>respondOffer(true));
       $peer('peerDecline').addEventListener('click',()=>respondOffer(false));
-      chooseBotBtn.addEventListener('click', () => { stopOnline(); wsConfigBox.classList.add('hidden'); botConfigBox.classList.toggle('hidden'); });
+      chooseBotBtn.addEventListener('click', () => chooseModeFlow('bot'));
       botNames.forEach((name,i) => { const btn=document.createElement('button'); btn.type='button'; btn.className='bot-choice'; btn.textContent=`Nível ${i+1} — ${name}`; btn.addEventListener('click',()=>{botLevel=i+1;launchMatch('bot');}); document.getElementById('botGrid').appendChild(btn); });
-      chooseLocalBtn.addEventListener('click', () => launchMatch('local'));
+      chooseLocalBtn.addEventListener('click', () => chooseModeFlow('local'));
 
       restartBtn.addEventListener('click', requestRestart);
       menuBtn.addEventListener('click', openModeSelection);
