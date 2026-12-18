@@ -257,6 +257,23 @@ export function advanceCueRoll(ball, dt, coupled) {
         }
       }
 
+// Rotação exclusivamente visual das bolas numeradas. Composição por
+// subpasso evita saltos de orientação quando há mudanças de direção.
+// O quaternion acompanha a bola nas cópias de estado do multiplayer.
+export function advanceBallVisualRotation(b, dx, dy) {
+  if(b.isCue)return;
+  const distance=Math.hypot(dx,dy);
+  if(distance<1e-8)return;
+  const angle=distance/b.r;
+  const c=Math.cos(angle*.5),k=Math.sin(angle*.5)/distance;
+  const ax=-dy*k,ay=dx*k;
+  const q=b.visualRoll;
+  const [w,x,y,z]=Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)?q:[1,0,0,0];
+  const next=[c*w-ax*x-ay*y,c*x+ax*w+ay*z,c*y+ay*w-ax*z,c*z+ax*y-ay*x];
+  const len=Math.hypot(...next);
+  b.visualRoll=len>1e-8?next.map(v=>v/len):[1,0,0,0];
+}
+
 export function stepPhysics() {
         if (!$jogo.isMoving) return;
         $jogo.physicsStepCounter++;
@@ -361,7 +378,10 @@ export function stepPhysics() {
             }
           }
           for (const b of $jogo.balls) {
-            if (!b.pocketed && previous.has(b)) $jogo.keepOnTable(b, previous.get(b));
+            const old=previous.get(b);
+            if(!old)continue;
+            if(!b.pocketed)$jogo.keepOnTable(b,old);
+            advanceBallVisualRotation(b,b.x-old.x,b.y-old.y);
           }
         }
 
