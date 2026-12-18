@@ -2646,9 +2646,28 @@
         };
       }
 
-      let activeAimPointerId = null, aimGrabOffset = 0;
+      let activeAimPointerId = null, aimGrabOffset = 0, touchRelAim = false, lastTouchPt = null;
+      function normAngleDiff(a, b) {
+        let d = a - b;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
       function aimAt(p) {
         if (isMoving || gameOver || cueBall.pocketed || turnLocked()) return;
+        if (touchRelAim && lastTouchPt && p) {
+          const dx = p.x - lastTouchPt.x;
+          const dy = p.y - lastTouchPt.y;
+          if (Math.hypot(dx, dy) > 0.25) {
+            const prevA = Math.atan2(lastTouchPt.y - cueBall.y, lastTouchPt.x - cueBall.x);
+            const currA = Math.atan2(p.y - cueBall.y, p.x - cueBall.x);
+            let delta = normAngleDiff(currA, prevA);
+            if (!Number.isFinite(delta)) delta = 0;
+            aimAngle += delta;
+            lastTouchPt = p;
+          }
+          return;
+        }
         if (p && Math.hypot(p.x - cueBall.x, p.y - cueBall.y) > 5) {
           aimAngle = Math.atan2(cueBall.y - p.y, cueBall.x - p.x) + aimGrabOffset;
         }
@@ -2656,17 +2675,22 @@
       function clearAimPointer() {
         const id = activeAimPointerId;
         activeAimPointerId = null;
+        touchRelAim = false;
+        lastTouchPt = null;
         setAimingState(false);
-        if (id !== null && canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
+        if (id !== null && typeof id === 'number' && canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
       }
       canvas.addEventListener('pointerdown', e => {
         if (e.button !== 0 || isMoving || gameOver || stickDrag || activeAimPointerId !== null ||
             !startScreen.classList.contains('hidden') || turnLocked()) return;
         const p = getCanvasPoint(e);
-        if (!isPointNearCue(p)) return;
+        const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+        if (!isTouch && !isPointNearCue(p)) return;
         e.preventDefault();
         activeAimPointerId = e.pointerId;
-        aimGrabOffset = aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
+        touchRelAim = isTouch;
+        lastTouchPt = isTouch ? p : null;
+        aimGrabOffset = isTouch ? 0 : aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
         setAimingState(true);
         canvas.setPointerCapture?.(e.pointerId);
       });
@@ -2681,6 +2705,29 @@
       canvas.addEventListener('pointerup', releaseAimPointer);
       canvas.addEventListener('pointercancel', releaseAimPointer);
       canvas.addEventListener('lostpointercapture', releaseAimPointer);
+
+      // Fallback de toque relativo sem salto inicial em navegadores móveis
+      canvas.addEventListener('touchstart', e => {
+        if (activeAimPointerId !== null || isMoving || gameOver || stickDrag ||
+            !startScreen.classList.contains('hidden') || turnLocked()) return;
+        const p = getCanvasPoint(e);
+        e.preventDefault();
+        activeAimPointerId = 'touch';
+        touchRelAim = true;
+        lastTouchPt = p;
+        setAimingState(true);
+      }, { passive: false });
+      canvas.addEventListener('touchmove', e => {
+        if (activeAimPointerId !== 'touch' || !isAimingHold) return;
+        e.preventDefault();
+        aimAt(getCanvasPoint(e));
+      }, { passive: false });
+      canvas.addEventListener('touchend', () => {
+        if (activeAimPointerId === 'touch') clearAimPointer();
+      });
+      canvas.addEventListener('touchcancel', () => {
+        if (activeAimPointerId === 'touch') clearAimPointer();
+      });
 
       let heldDir = null;
       function stepDirectionalAim(dir, dtFactor = 1) {
