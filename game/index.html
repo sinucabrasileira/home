@@ -734,6 +734,10 @@
         return deg < 0 ? deg + 360 : deg;
       };
 
+      function isTouchDevice() {
+        return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || matchMedia('(pointer:coarse)').matches;
+      }
+
       function syncAngleControls() {
         const deg = normalizeDeg(aimAngle);
         angleSlider.value = String(deg);
@@ -1068,8 +1072,6 @@
         initGame();
       }
 
-      // PeerJS / WebRTC: somente partidas recreativas. O anfitrião valida
-      // os turnos e publica o estado final usando o motor de física original.
       const PEER_PREFIX = 'sinucabrasileira-v1-';
       const $peer = id => document.getElementById(id);
       const peerStatus = msg => wsStatusText.textContent = msg;
@@ -1136,7 +1138,6 @@
           updateHUD();
           openModeSelection();
           showToast(msg+' Volte ao modo online para um novo desafio.',5000);
-          // O menu sobrepõe o toast da mesa; mantenha a mensagem também no lobby.
           openOnlineChoice(msg);
         }
         peerStatus(msg);
@@ -1174,7 +1175,7 @@
             stopOnline(); openPeerLobby(); return;
           }
           if (err.type === 'peer-unavailable' && netRole === 'guest') { netLost('Código não encontrado ou jogador indisponível.'); return; }
-          if (netActive && netConn?.open) return; // sinalização não encerra um DataChannel ativo
+          if (netActive && netConn?.open) return;
           if (netConn) netLost('Não foi possível conectar ao adversário. Tente novamente.');
           else { stopOnline(); peerStatus('Não foi possível conectar ao serviço PeerJS. Tente novamente.'); }
         });
@@ -1683,7 +1684,6 @@
         try { ensureAudio(); } catch (e) {}
         setAimingState(false);
 
-        // Microvariações somente na abertura; o mesmo valor é transmitido ao adversário.
         let breakVariation = { angle:0, speed:1 };
         if (openingShot) {
           if (matchType === 'online' && netRole==='guest' && fromRemoteOrBot) {
@@ -1752,8 +1752,6 @@
         return false;
       }
 
-      // A mesa fica aberta durante toda a tacada de definição, inclusive no estouro.
-      // A ordem ou diferença de tempo entre as caídas não interfere.
       function resolveOpenParity(numberedPocketed, penaltyPocketed) {
         if (playerParity[1] || playerParity[2] || scratchThisTurn ||
             !firstHitBall || firstHitBall.isPenalty || penaltyPocketed) return null;
@@ -1799,7 +1797,6 @@
 
         if (scratchThisTurn) respawnCueBall();
 
-        // Guarda o estado original: não havia grupo adversário no início desta jogada.
         const wasOpen = !playerParity[1] && !playerParity[2];
         const numberedPocketed = pocketedThisTurn.filter(b => !b.isCue && !b.isPenalty);
         const penaltyPocketed = pocketedThisTurn.some(b => b.isPenalty);
@@ -1962,19 +1959,15 @@
         return inward <= depth && (out > 0.015 || speed <= STOP_SPEED * 2);
       }
 
-      let physicsStepCounter = 0;
       function commitPocket(b, p) {
         const speed = Math.hypot(b.vx, b.vy);
         b.fall = { age:0, duration:clamp(13 - speed * 0.21, 8, 13),
           fromX:b.x, fromY:b.y, toX:p.centerX - p.nx * 3, toY:p.centerY - p.ny * 3 };
         b.pocketed = true;
-        b.pocketStep = physicsStepCounter;
         b.vx = b.vy = 0;
         playSound('pocket');
         if (b.isCue) scratchThisTurn = true;
-        else {
-          pocketedThisTurn.push(b);
-        }
+        else pocketedThisTurn.push(b);
       }
       function atPocket(b) {
         for (const p of POCKETS) {
@@ -1996,7 +1989,6 @@
 
       function stepPhysics() {
         if (!isMoving) return;
-        physicsStepCounter++;
         const maxSpeed = Math.max(0, ...balls.filter(b => !b.pocketed).map(b => Math.hypot(b.vx, b.vy)));
         const subSteps = Math.max(8, Math.ceil(maxSpeed / (BALL_R * 0.13)));
         let anyMoving = false;
@@ -2096,7 +2088,6 @@
           isMoving = false;
           curveRate = 0;
           if(matchType==='online' && netRole==='guest') {
-            // A simulação local serve à animação; somente o anfitrião decide regras e resultado.
             updateHUD();
           } else {
             evaluateTurn();
@@ -2222,8 +2213,6 @@
         return guideMemo = { x, y, path, type, hitBall, arrivalSpeed, ideal, dx: Math.cos(a), dy: Math.sin(a) };
       }
 
-      // Acabamento visual estático: mantém a silhueta original, bocas, bicos e metais.
-      // Não altera as coordenadas nem os parâmetros das colisões.
       function applyModernTableFinish(c) {
         const image = c.getImageData(0, 0, LOGICAL_W, LOGICAL_H);
         const pixels = image.data;
@@ -2249,7 +2238,6 @@
             const dominance = g - Math.max(r,b);
             const clothMask = smooth(5,28,dominance);
             if (clothMask > 0) {
-              // Feltro de lã penteada, sem manchas fotográficas. Microfibras finas e luz difusa.
               const u = (x - 301) / 250;
               const v = (y - 179) / 130;
               const light = 7.5 - 5.5*u*u - 4.8*v*v - 2.8*v;
@@ -2257,7 +2245,6 @@
                           + .56*Math.cos(py*2.56 - px*.22)
                           + .48*Math.sin((px+py)*1.7) + noise*4.7;
               const edgeDist = Math.min(x-52.5,549.5-x,y-51.5,306.5-y);
-              // A borracha continua com o relevo e as sombras da foto, sem mudar o bico.
               const cushion = 1-smooth(-1.4,5,edgeDist);
               const originalLight = clamp((g-155)*.40,-32,28);
               const cushionLight = cushion * (originalLight-8);
@@ -2272,19 +2259,15 @@
               continue;
             }
 
-            // Verniz sobre madeira: reflexo transversal, friso de luz e veio longitudinal.
-            // Trabalha somente nas seis tábuas; o metal, as redes e as caçapas ficam intactos.
             const horizontal = (x>=51 && x<=550 && (x<=290.5 || x>=313.5)) &&
               ((y>=20.5 && y<=41) || (y>=316 && y<=337));
             const vertical = y>=52 && y<=306 &&
               ((x>=20.5 && x<=41) || (x>=560 && x<=580));
             if (!horizontal && !vertical) continue;
             const along = horizontal ? x : y;
-            // 0 = borda exterior; 1 = borda próxima do pano.
             const cross = clamp(horizontal
               ? (y<179 ? (y-21)/19.5 : (337-y)/19.5)
               : (x<300 ? (x-21)/19.5 : (580-x)/19.5), 0, 1);
-            // Preenche também os antigos nós escuros, mas mantém a borda da foto.
             const alongEdge = horizontal
               ? (x<301 ? Math.min(x-51,290.5-x) : Math.min(x-313.5,550-x))
               : Math.min(y-52,306-y);
@@ -2297,7 +2280,6 @@
             const grain = 2.5*Math.sin(cross*71 + 1.6*Math.sin(along*.047))
                         + 1.55*Math.sin(cross*119 + .85*Math.cos(along*.067))
                         + noise*2.1;
-            // Reflexo alongado e suave da camada de verniz, sem aspecto metálico.
             const reflection = longLight * (43*band(cross,.27,.17) + 44*band(cross,.16,.026));
             const base = 4*Math.sin(along*.012)+grain+bevel;
             const nr = 96 + base + reflection;
@@ -2310,7 +2292,6 @@
         }
         c.putImageData(image, 0, 0);
 
-        // Reconstitui as marcações discretas do pano sem carregar o desgaste da foto.
         c.save();
         c.scale(IMAGE_SCALE, IMAGE_SCALE);
         c.translate(-IMAGE_X, -IMAGE_Y);
@@ -2328,8 +2309,6 @@
         c.restore();
       }
 
-      // Restaura o material perto das seis caçapas antes de desenhar as bocas.
-      // A arte se apoia nas coordenadas dos segmentos físicos, sem alterá-los.
       function drawFinishedPockets(c) {
         const image=c.getImageData(0,0,LOGICAL_W,LOGICAL_H);
         const data=image.data, original=new Uint8ClampedArray(data);
@@ -2348,7 +2327,6 @@
           }
           return inside;
         };
-        // A linha de sombra segue os bicos reais, e não uma linha reta atravessando a boca.
         for(const p of POCKETS){
           const nearby=CUSHION_SEGMENTS.filter(seg=>Math.hypot(
             (seg.ax+seg.bx)/2-p.centerX,(seg.ay+seg.by)/2-p.centerY)<160 || (
@@ -2357,7 +2335,6 @@
           const middle=p.central;
           const gx=IMAGE_X+p.centerX/IMAGE_SCALE,gy=IMAGE_Y+p.centerY/IMAGE_SCALE;
           const isTop=gy<179, isLeft=gx<300;
-          // Centros da área restaurada ficam um pouco atrás da entrada física.
           const bx=middle?gx:(isLeft?43:558),by=isTop?(middle?39:43):(middle?319:315);
           const radiusX=middle?26:35, radiusY=middle?25:35;
           const x0=Math.max(0,Math.floor((bx-radiusX-IMAGE_X)*IMAGE_SCALE));
@@ -2371,7 +2348,6 @@
             const t=Math.hypot((x-bx)/radiusX,(y-by)/radiusY);
             const cover=1-smooth(.76,1,t);
             if(cover<=0)continue;
-            // Reconstitui o verniz e o feltro, modelando o relevo das borrachas.
             let dist=Infinity;
             for(const seg of nearby){
               const z=clamp((px-seg.ax)*seg.tx+(py-seg.ay)*seg.ty,0,seg.len);
@@ -2379,13 +2355,11 @@
             }
             const inside=isInside(px,py);
             const lx=isLeft?x:601-x,ly=isTop?y:358-y;
-            // Na madeira, a faixa do pano segue naturalmente o encontro das tábuas.
             const edge=middle?ly:Math.min(lx,ly);
             const cloth=(inside?1:(1-smooth(19,24,dist)))*smooth(38.7,40.4,edge);
             const u=(x-301)/250,v=(y-179)/130;
             const light=7.5-5.5*u*u-4.8*v*v-2.8*v;
             const micro=.72*Math.sin(px*2.16+py*.28)+.56*Math.cos(py*2.56-px*.22);
-            // Face superior do bico + discreta sombra na borda voltada ao jogo.
             const shade=light+micro+(inside
               ? 1.8*Math.exp(-Math.pow((dist-1.7)/2.5,2))-1.5*Math.exp(-dist*dist/2)
               : -2.5+6*Math.exp(-Math.pow((dist-12)/8,2))-3.5*Math.exp(-dist*dist/5));
@@ -2404,7 +2378,6 @@
         }
         c.putImageData(image,0,0);
 
-        // Relevo das borrachas: a aresta interna coincide com os segmentos físicos.
         c.save();
         c.globalCompositeOperation='source-atop';
         for (const points of CUSHIONS) {
@@ -2427,7 +2400,6 @@
         for(const p of POCKETS){
           c.save();c.translate(p.centerX,p.centerY);c.transform(p.tx,p.ty,p.nx,p.ny,0,0);
           const w=p.len*.5, back=p.central?27:29, front=p.central?15:13;
-          // Chapa externa de aço escovado, sem invadir a área útil do pano.
           const metal=c.createLinearGradient(-w-5,-back-9,w+5,-4);
           metal.addColorStop(0,'#555b5c');metal.addColorStop(.19,'#c4c9c7');metal.addColorStop(.38,'#edf0e9');metal.addColorStop(.57,'#929997');metal.addColorStop(.8,'#d4d7d0');metal.addColorStop(1,'#666c69');
           c.beginPath();c.moveTo(-w-5,-5);c.lineTo(-w-5,-back*.60);c.quadraticCurveTo(-w-5,-back-8,0,-back-8);c.quadraticCurveTo(w+5,-back-8,w+5,-back*.60);c.lineTo(w+5,-5);c.closePath();c.fillStyle=metal;c.fill();
@@ -2658,7 +2630,7 @@
         };
       }
 
-      let activeAimPointerId = null, aimGrabOffset = 0;
+      let activeAimPointerId = null, aimGrabOffset = 0, touchFreeAim = false;
       function aimAt(p) {
         if (isMoving || gameOver || cueBall.pocketed || turnLocked()) return;
         if (p && Math.hypot(p.x - cueBall.x, p.y - cueBall.y) > 5) {
@@ -2669,6 +2641,7 @@
       function clearAimPointer() {
         const id = activeAimPointerId;
         activeAimPointerId = null;
+        touchFreeAim = false;
         setAimingState(false);
         if (id !== null && canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
       }
@@ -2676,11 +2649,14 @@
         if (e.button !== 0 || isMoving || gameOver || stickDrag || activeAimPointerId !== null ||
             !startScreen.classList.contains('hidden') || turnLocked()) return;
         const p = getCanvasPoint(e);
-        if (!isPointNearCue(p)) return;
+        const mobileTouch = e.pointerType === 'touch' || isTouchDevice();
+        if (!mobileTouch && !isPointNearCue(p)) return;
         e.preventDefault();
         activeAimPointerId = e.pointerId;
-        aimGrabOffset = aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
+        touchFreeAim = mobileTouch && !isPointNearCue(p);
+        aimGrabOffset = touchFreeAim ? 0 : aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
         setAimingState(true);
+        if (touchFreeAim) aimAt(p);
         canvas.setPointerCapture?.(e.pointerId);
       });
       canvas.addEventListener('pointermove', e => {
