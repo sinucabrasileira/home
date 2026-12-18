@@ -412,6 +412,112 @@ export function drawTable() {
         }
       }
 
+// A orientação é mantida na própria bola pelo motor, inclusive nas
+// mensagens de sincronização online. Não há alinhamento ao parar.
+const FRONT = [1,0,0,0];
+
+export function ballVisualOrientation(b) {
+  const q=b.visualRoll;
+  if(!Array.isArray(q)||q.length!==4||!q.every(Number.isFinite))return FRONT;
+  const len=Math.hypot(...q);
+  return len>1e-8?q.map(v=>v/len):FRONT;
+}
+
+// Projeta a interseção de uma calota esférica com o hemisfério visível.
+// Ao contrário de uma elipse plana, ainda mostra a borda da marca quando
+// o centro passa para trás da bola, inclusive as duas marcas simultâneas.
+function drawSphereBadge(ctx,b,x,y,r,n,u,v){
+  const radius=.52,cosAlpha=Math.sqrt(1-radius*radius);
+  const depth=Math.max(-1,Math.min(1,n[2]));
+  if(depth<=-radius)return;
+  const h=Math.hypot(n[0],n[1]);
+  const ex=h>1e-8?n[0]/h:1,ey=h>1e-8?n[1]/h:0;
+  const theta=Math.atan2(h,depth);
+  const extent=depth>=0?radius:Math.sqrt(Math.max(0,1-(cosAlpha/h)**2));
+  if(extent<1e-6)return;
+  const left=[],right=[];
+  const samples=24;
+  for(let i=0;i<=samples;i++){
+    // Mais amostras nas extremidades para um contorno suave.
+    const t=extent*Math.sin(-Math.PI/2+Math.PI*i/samples);
+    const section=Math.sqrt(Math.max(0,1-t*t));
+    const spread=Math.acos(Math.min(1,cosAlpha/section));
+    const lo=Math.max(-Math.PI/2,theta-spread);
+    const hi=Math.min(Math.PI/2,theta+spread);
+    if(lo>hi+1e-8)continue;
+    left.push([section*Math.sin(lo),t]);
+    right.push([section*Math.sin(hi),t]);
+  }
+  if(left.length<2)return;
+  ctx.save();
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.clip();
+  ctx.beginPath();
+  const outline=left.concat(right.reverse());
+  for(let i=0;i<outline.length;i++){
+    const [radial,lateral]=outline[i];
+    const px=x+r*(ex*radial-ey*lateral),py=y+r*(ey*radial+ex*lateral);
+    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+  // Cor do material, sem contorno nem sombra própria de adesivo.
+  // A iluminação da esfera inteira será aplicada depois da impressão.
+  ctx.fillStyle='#f2f0e9';ctx.fill();
+  // O número e o círculo são partes da mesma superfície. No limite
+  // lateral a impressão some naturalmente por compressão e oclusão.
+  if(depth>.025){
+    ctx.clip();
+    ctx.globalAlpha*=Math.min(1,(depth-.025)/.16);
+    ctx.translate(x+n[0]*r*cosAlpha,y+n[1]*r*cosAlpha);
+    ctx.transform(u[0],u[1],v[0],v[1],0,0);
+    const label=String(b.id);
+    ctx.fillStyle='#17191b';
+    ctx.font='900 '+Math.max(1.5,r*(label.length===1?.83:.73))+'px Arial, sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(label,0,r*.03,r*radius*1.76);
+  }
+  ctx.restore();
+}
+
+function drawNumberOnSphere(ctx,b,x,y,r,q){
+  const [w,a,c,d]=q;
+  const u=[1-2*(c*c+d*d),2*(a*c+w*d),2*(a*d-w*c)];
+  const v=[2*(a*c-w*d),1-2*(a*a+d*d),2*(c*d+w*a)];
+  const n=[2*(a*d+w*c),2*(c*d-w*a),1-2*(a*a+c*c)];
+  // Duas inscrições diametralmente opostas, solidárias à mesma esfera.
+  drawSphereBadge(ctx,b,x,y,r,n,u,v);
+  drawSphereBadge(ctx,b,x,y,r,n.map(k=>-k),u.map(k=>-k),v);
+}
+
+// Iluminação compartilhada pela resina colorida, área branca e numeral.
+// As máscaras são esféricas e permanecem fixas em relação às luzes da mesa.
+function finishNumberedBall(ctx,x,y,r){
+  ctx.save();
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.clip();
+
+  // Sombra gradual do volume: o branco acompanha a curvatura, sem
+  // parecer uma peça plana sobreposta ao corpo colorido.
+  const shade=ctx.createRadialGradient(x-r*.25,y-r*.28,r*.08,x,y,r);
+  shade.addColorStop(0,'rgba(7,12,15,0)');
+  shade.addColorStop(.35,'rgba(7,12,15,.015)');
+  shade.addColorStop(.62,'rgba(7,12,15,.14)');
+  shade.addColorStop(.83,'rgba(7,12,15,.40)');
+  shade.addColorStop(1,'rgba(7,12,15,.76)');
+  ctx.fillStyle=shade;ctx.fillRect(x-r,y-r,r*2,r*2);
+
+  // Reflexo difuso da mesma fonte luminosa atravessa a marca e a resina.
+  const glow=ctx.createRadialGradient(x-r*.36,y-r*.40,r*.015,x-r*.36,y-r*.40,r*.53);
+  glow.addColorStop(0,'rgba(255,255,255,.70)');
+  glow.addColorStop(.23,'rgba(255,255,255,.36)');
+  glow.addColorStop(.55,'rgba(255,255,255,.12)');
+  glow.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);
+
+  // Pequeno brilho especular na camada polida, por cima de toda a bola.
+  ctx.fillStyle='rgba(255,255,255,.48)';
+  ctx.beginPath();ctx.ellipse(x-r*.43,y-r*.50,r*.20,r*.085,-.5,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
 export function drawBalls() {
         for (const b of $jogo.balls) {
           if (b.pocketed && !b.fall) continue;
@@ -426,64 +532,35 @@ export function drawBalls() {
             $jogo.ctx.globalAlpha = Math.max(0, 1 - t * .95);
           }
 
-          const shX = 3 + Math.sin(rollX) * 1.4;
-          const shY = 5 + Math.sin(rollY) * 1.4;
+          const shX = 3;
+          const shY = 5;
           $jogo.ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
           $jogo.ctx.beginPath();
           $jogo.ctx.ellipse(x + shX, y + shY, r * 0.96, r * 0.88, 0, 0, Math.PI * 2);
           $jogo.ctx.fill();
 
-          const grad = $jogo.ctx.createRadialGradient(
-            x - r * 0.35, y - r * 0.35, r * 0.12,
-            x, y, r
-          );
-          if (b.isCue) {
-            grad.addColorStop(0, '#ffffff');
-            grad.addColorStop(0.75, '#e2e8f0');
-            grad.addColorStop(1, '#94a3b8');
-          } else {
-            grad.addColorStop(0, '#ffffff');
-            grad.addColorStop(0.22, b.color);
-            grad.addColorStop(1, '#09090b');
+          const ctx=$jogo.ctx;
+          if(b.isCue){
+            const grad=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.12,x,y,r);
+            grad.addColorStop(0,'#ffffff');
+            grad.addColorStop(.75,'#e2e8f0');
+            grad.addColorStop(1,'#94a3b8');
+            ctx.fillStyle=grad;
+          }else{
+            ctx.fillStyle=b.color;
           }
-          $jogo.ctx.fillStyle = grad;
-          $jogo.ctx.beginPath();
-          $jogo.ctx.arc(x, y, r, 0, Math.PI * 2);
-          $jogo.ctx.fill();
+          ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
 
-          const spinAngle = Math.atan2(rollY, rollX);
-          const rollPhaseX = Math.sin(rollX) * r * 0.28;
-          const rollPhaseY = Math.sin(rollY) * r * 0.28;
+          if(!b.isCue){
+            drawNumberOnSphere(ctx,b,x,y,r,ballVisualOrientation(b));
+            finishNumberedBall(ctx,x,y,r);
+          }else{
+            // A branca mantém o acabamento já existente.
+            ctx.fillStyle='rgba(255,255,255,.48)';
+            ctx.beginPath();ctx.ellipse(x-r*.43,y-r*.50,r*.22,r*.10,-.5,0,Math.PI*2);ctx.fill();
+          }
 
-          $jogo.ctx.fillStyle = 'rgba(255,255,255,0.48)';
-          $jogo.ctx.beginPath();
-          $jogo.ctx.ellipse(x - r * .43, y - r * .50, r * .22, r * .10, -.5, 0, Math.PI * 2);
-          $jogo.ctx.fill();
-
-          if (!b.isCue) {
-            const badgeR = r * .62;
-            const bx = x + rollPhaseX * 0.45;
-            const by = y + rollPhaseY * 0.45;
-            $jogo.ctx.save();
-            $jogo.ctx.translate(bx, by);
-            $jogo.ctx.rotate(spinAngle * 0.35);
-            $jogo.ctx.beginPath();
-            $jogo.ctx.arc(0, 0, badgeR, 0, Math.PI * 2);
-            $jogo.ctx.fillStyle = '#ffffff';
-            $jogo.ctx.fill();
-            $jogo.ctx.strokeStyle = 'rgba(10,15,12,.42)';
-            $jogo.ctx.lineWidth = Math.max(.15, r * .055);
-            $jogo.ctx.stroke();
-
-            const label = String(b.id);
-            const fontSize = Math.max(1.8, r * (label.length === 1 ? .96 : .84));
-            $jogo.ctx.fillStyle = '#101010';
-            $jogo.ctx.font = '900 ' + fontSize + 'px Arial, sans-serif';
-            $jogo.ctx.textAlign = 'center';
-            $jogo.ctx.textBaseline = 'middle';
-            $jogo.ctx.fillText(label, 0, r * .035, badgeR * 1.76);
-            $jogo.ctx.restore();
-          } else {
+          if (b.isCue) {
             const dotX = x + Math.cos(rollX) * r * 0.32;
             const dotY = y + Math.sin(rollY) * r * 0.32;
             $jogo.ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
