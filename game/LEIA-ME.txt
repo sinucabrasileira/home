@@ -1,0 +1,38 @@
+SINUCA BRASILEIRA — VISUALIZAÇÃO DO ADVERSÁRIO
+
+Atualização incremental para o jogo com as últimas alterações de tacos e
+reposição direta da branca. Copie os arquivos js/ para a pasta js do
+projeto, substituindo os existentes. adversario.js é um módulo novo.
+Não altere o HTML, CSS, assets ou outros arquivos.
+
+ONLINE
+- Mostra a mira, taco selecionado, movimento angular, força, elevação,
+  efeitos e reposição da branca do adversário.
+- Envia somente mudanças, em intervalos mínimos de 40 ms (até 25
+  atualizações/s); a mira e o recuo do taco são suavizados no receptor.
+- A prévia não inicia a física nem libera os controles do espectador.
+  As tacadas continuam autorizadas pelo anfitrião e sincronizadas como antes.
+- Os dois computadores devem instalar a atualização para ver a mira
+  nos dois sentidos. O protocolo de tacada existente foi mantido.
+
+BOT
+- Mantém o cálculo da direção, potência e dificuldade original.
+- Anima a rotação do taco até a mira escolhida, seguida de preparação
+  e recuo progressivo. Dispara ao terminar a animação.
+- A duração de preparação foi aumentada (cerca de 1,3–1,5 s).
+
+ARQUIVOS
+adversario.js  Envio, recepção, validação e interpolação das prévias.
+bot.js         Anima a preparação do bot.
+controles.js   Protege a prévia contra reset por teclado/perda de foco.
+estado.js      Limpa prévias e planos ao reiniciar.
+main.js        Atualiza prévias e animações no loop.
+menu.js        Cancela planos de bot quando sai da partida.
+multiplayer.js Integra mensagens e resets ao PeerJS.
+render.js      Desenha a mira/taco na vez do adversário.
+reposicao.js   Exibe a área de reposição remota.
+
+Testes automatizados de troca de turno, prévias na direção host/guest,
+animação de bot, miras, reposição, menus e sincronização de tacadas
+passaram. A latência real depende da conexão; testes foram simulados,
+sem uma partida real entre dois navegadores/celulares.
