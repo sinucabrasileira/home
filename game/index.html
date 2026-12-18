@@ -224,12 +224,12 @@
     @media(max-width:720px){
       body{padding:5px;gap:5px}
       .game-workspace{gap:6px}
-      .left-dock{width:76px;padding:5px 4px;gap:4px}
-      .graduated-chamber{width:50px;min-height:60px}
-      .dpad-dock{width:68px;height:66px;grid-template-columns:18px 26px 18px;grid-template-rows:17px 26px 17px}
-      .dpad-cancel-btn{width:68px;font-size:7.5px}
-      .dpad-btn{font-size:8px}
-      .dpad-center{font-size:6px}
+      .left-dock{width:92px;padding:5px 4px;gap:4px}
+      .graduated-chamber{width:52px;min-height:60px}
+      .dpad-dock{width:84px;height:78px;grid-template-columns:24px 32px 24px;grid-template-rows:22px 30px 22px;gap:2px}
+      .dpad-cancel-btn{width:84px;font-size:9px;padding:4px 6px}
+      .dpad-btn{font-size:12px}
+      .dpad-center{font-size:7.5px}
       .spin-trigger,.angle-trigger{width:34px;height:34px}
       .player{min-width:0;padding:4px 6px;gap:6px}
       .player-icon{width:28px;height:28px;font-size:15px}
@@ -239,7 +239,7 @@
       .player strong{font-size:10px}
       .match-info strong{font-size:10px}
       .mode-grid, .match-type-grid{grid-template-columns:1fr}
-      .angle-popover{left:80px;width:186px}
+      .angle-popover{left:96px;width:186px}
     }
 
     .profile-field{display:grid;gap:5px;text-align:left;margin:0 auto 16px;max-width:360px;font-size:12px;color:#c5e7cd}
@@ -254,10 +254,6 @@
       body.in-match #rotateNotice{position:fixed;inset:0;z-index:9999;background:#101c16;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:12px;touch-action:none}
       #rotateNotice svg{width:76px;height:76px;color:#91e9a8} #rotateNotice strong{font-size:22px} #rotateNotice p{margin:0;color:#b6c9bd;font-size:14px}
     }
-
-    #fullscreenBtn{display:none}
-    .right-dock{display:none}
-
     @media (pointer:coarse) and (orientation:landscape){
       html:has(body.in-match),body.in-match{width:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
       body.in-match{padding:max(2px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) max(2px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left));gap:2px}
@@ -270,10 +266,7 @@
       body.in-match .match-info{gap:0;flex:1.5;max-width:none}
       body.in-match .match-info small{font-size:8px}
       body.in-match .game-workspace{width:100%;max-width:none;gap:4px;min-height:0}
-
-      /* Esquerda: foco total no efeito, inclinação e medidor de força */
-      body.in-match .left-dock{width:clamp(64px,10.5vw,84px);height:100%;padding:3px;gap:3px;border-radius:6px}
-      body.in-match .left-dock .dpad-area{display:none}
+      body.in-match .left-dock{width:clamp(74px,12.5vw,98px);height:100%;padding:3px;gap:3px;border-radius:6px}
       body.in-match .dock-top-tools{display:grid;grid-template-columns:1fr 1fr;gap:2px;justify-items:center;align-items:center}
       body.in-match #openSpinModalBtn{grid-column:1;grid-row:1}
       body.in-match #spinMiniLabel{grid-column:1;grid-row:2}
@@ -283,64 +276,13 @@
       body.in-match .angle-trigger svg{width:16px;height:16px}
       body.in-match .dock-micro{font-size:7.5px}
       body.in-match .power-stick-wrap{min-height:0;gap:1px}
-      body.in-match .graduated-chamber{width:48px;min-height:0;--meter-pad:6px}
+      body.in-match .graduated-chamber{width:46px;min-height:0;--meter-pad:6px}
       body.in-match .power-readout{font-size:9px}
-
-      /* Direita: coluna dedicada com Fullscreen no topo e direcional grande */
-      body.in-match .right-dock{
-        display:flex;
-        flex-direction:column;
-        align-items:center;
-        justify-content:space-between;
-        width:clamp(96px,15.5vw,122px);
-        height:100%;
-        padding:4px;
-        gap:4px;
-        border-radius:8px;
-        flex-shrink:0;
-      }
-      body.in-match #fullscreenBtn{
-        display:grid;
-        place-items:center;
-        width:42px;
-        height:34px;
-        padding:0;
-        font-size:22px;
-        line-height:1;
-        border-radius:8px;
-        color:#effaf4;
-        border-color:#577364;
-        background:#20352b;
-        touch-action:manipulation;
-        flex-shrink:0;
-      }
-      body.in-match .right-dock .dpad-area{
-        display:flex;
-        flex-direction:column;
-        align-items:center;
-        gap:4px;
-        width:100%;
-        margin-top:auto;
-      }
-      body.in-match .right-dock .dpad-dock{
-        width:100%;
-        height:104px;
-        grid-template-columns:1fr 1.35fr 1fr;
-        grid-template-rows:30px 40px 30px;
-        gap:2px;
-        padding:2px;
-        border-radius:10px;
-      }
-      body.in-match .right-dock .dpad-btn{font-size:16px}
-      body.in-match .right-dock .dpad-center{font-size:9.5px}
-      body.in-match .right-dock .dpad-cancel-btn{
-        display:block;
-        width:100%;
-        padding:5px 4px;
-        font-size:10px;
-      }
-      body.in-match .right-dock .dpad-cancel-btn.hidden{display:none}
-
+      body.in-match .dpad-area{gap:2px;width:100%}
+      body.in-match .dpad-dock{width:100%;height:78px;grid-template-columns:1fr 1.35fr 1fr;grid-template-rows:22px 30px 22px;gap:2px;padding:2px}
+      body.in-match .dpad-btn{font-size:13px}
+      body.in-match .dpad-center{font-size:8px}
+      body.in-match .dpad-cancel-btn{width:100%;padding:3px 2px;font-size:8.5px}
       body.in-match .game-main{gap:0;position:relative;justify-content:center;container-type:size}
       body.in-match .stage{width:min(100%,calc(100cqh * 1122 / 644));max-width:none;min-width:0;flex:none;aspect-ratio:1122 / 644;margin:auto;border-radius:5px}
       body.in-match #gameCanvas{width:100%;height:auto;max-height:none;object-fit:contain;border-radius:5px}
@@ -349,6 +291,14 @@
       body.in-match .top-mini-actions{gap:2px;pointer-events:auto}
       body.in-match .top-mini-actions button{font-size:8px;padding:2px 4px;background:#17231ee8}
       body.in-match .angle-popover{left:100%;top:0;width:180px;max-height:100%;overflow:auto;padding:7px}
+    }
+
+    #fullscreenBtn{display:none}
+    body.in-match .game-main{position:relative}
+    body.in-match #fullscreenBtn{display:grid;place-items:center;position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:46px;padding:0;font-size:29px;line-height:1;border-radius:9px;z-index:8;color:#effaf4;border-color:#577364;background:#20352b;touch-action:manipulation}
+    body.in-match .stage{width:calc(100% - 48px);margin-left:auto;margin-right:max(48px,calc((100% - (100dvh - 122px) * 1.74) / 2))}
+    @media (pointer:coarse) and (orientation:landscape){
+      body.in-match .stage{width:min(calc(100% - 48px),calc(100cqh * 1122 / 644));margin-left:auto;margin-right:max(48px,calc((100% - 100cqh * 1122 / 644) / 2))}
     }
   </style>
 </head>
@@ -560,17 +510,13 @@
         </div>
       </div>
 
+      <button id="fullscreenBtn" class="secondary-button" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
       <div class="stage" id="stage">
         <canvas id="gameCanvas" width="1122" height="644" aria-label="Mesa de sinuca"></canvas>
         <div id="toast" class="opacity-0" role="status"></div>
         <div id="aimingBadge" class="hidden">Mirando</div>
       </div>
     </main>
-
-    <aside class="right-dock panel" aria-label="Controles da direita">
-      <button id="fullscreenBtn" class="secondary-button" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
-      <div id="rightDpadSlot" class="dpad-area"></div>
-    </aside>
   </div>
 
   <div id="spinModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="spinModalTitle">
@@ -761,8 +707,6 @@
       const toastEl = document.getElementById('toast');
       const aimingBadge = document.getElementById('aimingBadge');
 
-      const dpadArea = document.querySelector('.left-dock .dpad-area');
-      const rightDpadSlot = document.getElementById('rightDpadSlot');
       const dpadUp = document.getElementById('dpadUp');
       const dpadDown = document.getElementById('dpadDown');
       const dpadLeft = document.getElementById('dpadLeft');
@@ -821,6 +765,10 @@
         const deg = Math.round((rad * 180) / Math.PI) % 360;
         return deg < 0 ? deg + 360 : deg;
       };
+
+      function isTouchPointer(pointerType) {
+        return pointerType === 'touch' || pointerType === 'pen' || matchMedia('(pointer:coarse)').matches;
+      }
 
       function syncAngleControls() {
         const deg = normalizeDeg(aimAngle);
@@ -2715,19 +2663,8 @@
       }
 
       let activeAimPointerId = null, aimGrabOffset = 0, touchFreeAim = false;
-      let touchStartAngle = 0, touchStartPoint = null;
       function aimAt(p) {
         if (isMoving || gameOver || cueBall.pocketed || turnLocked()) return;
-        if (touchFreeAim && touchStartPoint) {
-          const prevAngle = Math.atan2(cueBall.y - touchStartPoint.y, cueBall.x - touchStartPoint.x);
-          const currAngle = Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
-          let delta = currAngle - prevAngle;
-          while (delta > Math.PI) delta -= Math.PI * 2;
-          while (delta < -Math.PI) delta += Math.PI * 2;
-          aimAngle = touchStartAngle + delta;
-          syncAngleControls();
-          return;
-        }
         if (p && Math.hypot(p.x - cueBall.x, p.y - cueBall.y) > 5) {
           aimAngle = Math.atan2(cueBall.y - p.y, cueBall.x - p.x) + aimGrabOffset;
           syncAngleControls();
@@ -2737,7 +2674,6 @@
         const id = activeAimPointerId;
         activeAimPointerId = null;
         touchFreeAim = false;
-        touchStartPoint = null;
         setAimingState(false);
         if (id !== null && canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
       }
@@ -2751,13 +2687,9 @@
         e.preventDefault();
         activeAimPointerId = e.pointerId;
         touchFreeAim = touchMode && !nearCue;
-        if (touchFreeAim) {
-          touchStartAngle = aimAngle;
-          touchStartPoint = p;
-        } else {
-          aimGrabOffset = aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
-        }
+        aimGrabOffset = touchFreeAim ? 0 : aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
         setAimingState(true);
+        if (touchFreeAim) aimAt(p);
         canvas.setPointerCapture?.(e.pointerId);
       });
       canvas.addEventListener('pointermove', e => {
@@ -2772,6 +2704,7 @@
       canvas.addEventListener('pointercancel', releaseAimPointer);
       canvas.addEventListener('lostpointercapture', releaseAimPointer);
 
+      // Fallback para navegadores touch onde Pointer Events não disparam em arraste livre
       canvas.addEventListener('touchstart', e => {
         if (activeAimPointerId !== null || isMoving || gameOver || stickDrag ||
             !startScreen.classList.contains('hidden') || turnLocked()) return;
@@ -2779,13 +2712,9 @@
         e.preventDefault();
         activeAimPointerId = 'touch';
         touchFreeAim = !isPointNearCue(p);
-        if (touchFreeAim) {
-          touchStartAngle = aimAngle;
-          touchStartPoint = p;
-        } else {
-          aimGrabOffset = aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
-        }
+        aimGrabOffset = touchFreeAim ? 0 : aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
         setAimingState(true);
+        if (touchFreeAim) aimAt(p);
       }, { passive: false });
       canvas.addEventListener('touchmove', e => {
         if (activeAimPointerId !== 'touch' || !isAimingHold) return;
@@ -3074,22 +3003,13 @@
         syncPowerUI();
       }
       const mobileLayout = matchMedia('(pointer:coarse) and (orientation:landscape)');
-      const dpadControl = document.getElementById('dpadControl');
       const banner = document.querySelector('.elegant-banner');
       const main = document.querySelector('.game-main');
       const header = document.querySelector('.game-header');
       function syncMobileLayout(){
         document.body.classList.toggle('in-match',startScreen.classList.contains('hidden'));
-        const useRightDock = mobileLayout.matches && startScreen.classList.contains('hidden');
-        if(useRightDock){
-          header.appendChild(banner);
-          rightDpadSlot.appendChild(dpadControl);
-          rightDpadSlot.appendChild(dpadCancelBtn);
-        } else {
-          main.prepend(banner);
-          dpadArea.appendChild(dpadControl);
-          dpadArea.appendChild(dpadCancelBtn);
-        }
+        if(mobileLayout.matches && startScreen.classList.contains('hidden')){header.appendChild(banner);}
+        else {main.prepend(banner);}
         requestAnimationFrame(resizeRenderCanvas);
       }
       mobileLayout.addEventListener('change',syncMobileLayout);
