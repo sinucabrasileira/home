@@ -65,7 +65,12 @@ export function stopOnline() {
 export function netLost(msg) {
         const playing = $jogo.matchType === 'online' && $jogo.startScreen.classList.contains('hidden');
         $jogo.closeConnection();
-        if (playing) {
+        if (playing && $jogo.gameOver) {
+          // O resultado já foi definido: não esconda o placar final se
+          // o adversário sair depois da desistência.
+          $jogo.updateHUD();
+          $jogo.showToast(msg,5000);
+        } else if (playing) {
           $jogo.isMoving = false;
           $jogo.resetPowerControl();
           $jogo.cancelStickDrag(true);
@@ -200,6 +205,17 @@ export function receivePeer(d) {
           $jogo.updateHUD(); $jogo.showToast('Conectado! '+$jogo.playerName(1)+' começa a partida.',3500); return;
         }
         if(!$jogo.netActive) return;
+        if(d.type==='resign' && $jogo.netRole==='host') {
+          // O remetente desta conexão é J2. Não aceite identidade ou
+          // vencedor informado pelo cliente; o anfitrião decide.
+          if(!$jogo.gameOver){
+            clearTimeout($jogo.netTimeout);
+            $jogo.netWaiting=false;$jogo.netRematch=false;
+            $jogo.finishResignation(2);
+          }
+          $jogo.netMatchSend('state',{seq:$jogo.netSeq,state:$jogo.onlineSnapshot()});
+          return;
+        }
         if(d.type==='aim-preview'){receiveAimPreview(d);return;}
         // A posição só pode ser alterada pelo jogador da vez, dentro da
         // região autorizada e antes de o anfitrião iniciar a tacada.
@@ -289,6 +305,8 @@ export function applyOnlineSnapshot(s) {
         $jogo.resetPowerControl(); $jogo.cancelStickDrag(); $jogo.clearAimPointer();
         $jogo.resetShotModifiersAfterShot(); $jogo.syncPowerUI();
         if($jogo.gameOver && s.result) {
+          $jogo.closeConfirm();
+          $jogo.setMatchMenuOpen(false);
           if(newResult) $jogo.playSound(s.result.emoji==='🏆'?'win':'lose');
           $jogo.modalEmoji.textContent=s.result.emoji; $jogo.modalTitle.textContent=s.result.title; $jogo.modalReason.textContent=s.result.reason;
           $jogo.gameOverModal.classList.remove('hidden');
@@ -315,6 +333,23 @@ export function loadShot(s) {
         $jogo.cueElevation=s.cueElevation; $jogo.shotPower=s.shotPower; $jogo.syncElevationUI(); $jogo.syncPowerUI();
       }
 
+export function resignOnline(){
+        if($jogo.matchType!=='online'||!$jogo.netActive||!$jogo.netConn?.open||
+           $jogo.gameOver||![1,2].includes($jogo.netPlayer))return;
+        clearTimeout($jogo.netTimeout);
+        $jogo.netWaiting=false;$jogo.netRematch=false;
+        if($jogo.netRole==='host'){
+          if($jogo.finishResignation(1))
+            $jogo.netMatchSend('state',{seq:$jogo.netSeq,state:$jogo.onlineSnapshot()});
+        }else if($jogo.netRole==='guest'){
+          // Envia antes de mostrar o resultado; o anfitrião confirma com
+          // um snapshot autoritativo e a conexão fica aberta para revanche.
+          if($jogo.netMatchSend('resign')){
+            $jogo.finishResignation(2);
+          }
+        }
+      }
+
 export function requestRestart() {
         if($jogo.matchType!=='online') { $jogo.initGame(); return; }
         if(!$jogo.netActive || !$jogo.netConn?.open || $jogo.isMoving || $jogo.netWaiting || $jogo.netRematch) return;
@@ -327,7 +362,7 @@ export function restartOnlineHost() {
         $jogo.initGame(); $jogo.netMatchSend('rematch-start',{seq:$jogo.netSeq,state:$jogo.onlineSnapshot()});
       }
 
-Object.assign($jogo, { onlineCode, turnLocked, netSend, netMatchSend, netTimer, hideOffer, refreshPeerLobby, closeConnection, stopOnline, netLost, openPeerLobby, searchPeer, attachPeerConnection, receivePeer, respondOffer, onlineSnapshot, applyOnlineSnapshot, shotPacket, validShot, loadShot, requestRestart, restartOnlineHost });
+Object.assign($jogo, { onlineCode, turnLocked, netSend, netMatchSend, netTimer, hideOffer, refreshPeerLobby, closeConnection, stopOnline, netLost, openPeerLobby, searchPeer, attachPeerConnection, receivePeer, respondOffer, onlineSnapshot, applyOnlineSnapshot, shotPacket, validShot, loadShot, resignOnline, requestRestart, restartOnlineHost });
 
 export function iniciarConexao() {
       $jogo.netPeer = null;
