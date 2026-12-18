@@ -1,0 +1,280 @@
+// Placar, avisos, menu durante partida, confirmações, redimensionamento e tela cheia.
+// $jogo é o contexto compartilhado (não é uma variável global do navegador).
+import { jogo as $jogo } from './estado.js';
+
+export function showToast(msg, duration = 2800) {
+        $jogo.toastEl.textContent = msg;
+        $jogo.toastEl.classList.remove('opacity-0');
+        $jogo.toastEl.classList.add('opacity-100');
+        clearTimeout($jogo.toastTimer);
+        $jogo.toastTimer = setTimeout(() => {
+          $jogo.toastEl.classList.remove('opacity-100');
+          $jogo.toastEl.classList.add('opacity-0');
+        }, duration);
+      }
+
+export function renderBallChip(b) {
+        const el = document.createElement('div');
+        el.style.background = b.color;
+        el.style.borderColor = 'rgba(255,255,255,0.65)';
+        const rgb = parseInt(b.color.slice(1), 16);
+        const luminance = [rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255].map(v => {
+          const c = v / 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4);
+        });
+        const luma = .2126 * luminance[0] + .7152 * luminance[1] + .0722 * luminance[2];
+        el.style.color = luma > .18 ? '#101010' : '#ffffff';
+        el.textContent = b.id;
+        return el;
+      }
+
+export function renderBallsBars() {
+        $jogo.p1BallsBar.innerHTML = '';
+        $jogo.p2BallsBar.innerHTML = '';
+        $jogo.centerBallsBar.innerHTML = '';
+
+        const targets = $jogo.balls.filter(b => !b.isCue && !b.pocketed);
+
+        if ($jogo.gameMode === 'bolinho') {
+          $jogo.centerBallsBar.classList.remove('hidden');
+          targets.forEach(b => $jogo.centerBallsBar.appendChild($jogo.renderBallChip(b)));
+          return;
+        }
+
+        const p1Parity = $jogo.playerParity[1];
+        const p2Parity = $jogo.playerParity[2];
+
+        if (!p1Parity && !p2Parity) {
+          $jogo.centerBallsBar.classList.remove('hidden');
+          targets
+            .filter(b => !b.isPenalty)
+            .sort((a, b) => a.id - b.id)
+            .forEach(b => $jogo.centerBallsBar.appendChild($jogo.renderBallChip(b)));
+          return;
+        }
+
+        $jogo.centerBallsBar.classList.add('hidden');
+
+        [
+          { bar: $jogo.p1BallsBar, parity: p1Parity },
+          { bar: $jogo.p2BallsBar, parity: p2Parity },
+        ].forEach(({ bar, parity }) => {
+          if (!parity) return;
+          const playerBalls = targets
+            .filter(b => !b.isPenalty && $jogo.matchesParity(b, parity))
+            .sort((a, b) => a.id - b.id);
+          playerBalls.forEach(b => bar.appendChild($jogo.renderBallChip(b)));
+          if (playerBalls.length === 0 && $jogo.penaltyBall && !$jogo.penaltyBall.pocketed) {
+            bar.appendChild($jogo.renderBallChip($jogo.penaltyBall));
+          }
+        });
+      }
+
+export function updateHUD() {
+        if ($jogo.currentPlayer === 1) {
+          $jogo.p1Card.classList.add('avatar-active');
+          $jogo.p2Card.classList.remove('avatar-active');
+        } else {
+          $jogo.p2Card.classList.add('avatar-active');
+          $jogo.p1Card.classList.remove('avatar-active');
+        }
+
+        $jogo.renderBallsBars();
+        if ($jogo.gameMode === 'par_impar') {
+          const parity = $jogo.playerParity[1];
+          $jogo.modeSubtitle.textContent = parity
+            ? (parity === 'even' ? 'J1: Pares • J2: Ímpares' : 'J1: Ímpares • J2: Pares')
+            : 'Regra suja • A definir';
+        }
+
+        const botTurnLocked = $jogo.turnLocked();
+        const restartDisabled = $jogo.matchType==='online' && (!$jogo.netActive || $jogo.isMoving || $jogo.netWaiting || $jogo.netRematch);
+        if ($jogo.restartBtn) $jogo.restartBtn.disabled = restartDisabled;
+        $jogo.modalRestartBtn.disabled = restartDisabled;
+        $jogo.openSpinModalBtn.disabled = $jogo.isMoving || $jogo.gameOver || botTurnLocked;
+        $jogo.angleCueBtn.disabled = $jogo.isMoving || $jogo.gameOver || botTurnLocked;
+        $jogo.elevationSlider.disabled = $jogo.isMoving || $jogo.gameOver || botTurnLocked;
+        $jogo.resetSpinBtn.disabled = $jogo.isMoving || $jogo.gameOver || botTurnLocked;
+        $jogo.stickTrack.setAttribute('aria-disabled', String($jogo.isMoving || $jogo.gameOver || botTurnLocked));
+        $jogo.updateDpadUI();
+      }
+
+export function endGame(winner, reason, isWinByBalls = false) {
+        clearTimeout($jogo.botThinkTimer);
+        $jogo.resetPowerControl();
+        $jogo.gameOver = true;
+        $jogo.isMoving = false;
+        $jogo.setAimingState(false);
+        $jogo.updateHUD();
+        if (isWinByBalls) {
+          $jogo.playSound('win');
+          $jogo.modalEmoji.textContent = '🏆';
+        } else {
+          $jogo.playSound('lose');
+          $jogo.modalEmoji.textContent = '💥';
+        }
+        $jogo.modalTitle.textContent = `${$jogo.playerName(winner)} venceu!`;
+        $jogo.modalReason.textContent = reason;
+        $jogo.gameOverModal.classList.remove('hidden');
+      }
+
+export function setMatchMenuOpen(open) {
+        $jogo.matchMenuModal.classList.toggle('hidden', !open);
+        $jogo.matchMenuBtn.setAttribute('aria-expanded', String(open));
+      }
+
+export function openConfirm(title, message, action) {
+        $jogo.pendingConfirmAction = action;
+        $jogo.confirmTitle.textContent = title;
+        $jogo.confirmMessage.textContent = message;
+        $jogo.confirmActionModal.classList.remove('hidden');
+      }
+
+export function closeConfirm() {
+        $jogo.pendingConfirmAction = null;
+        $jogo.confirmActionModal.classList.add('hidden');
+      }
+
+export function resizeRenderCanvas() {
+        const displayWidth = $jogo.canvas.getBoundingClientRect().width || $jogo.LOGICAL_W;
+        const dpr = window.devicePixelRatio || 1;
+        const quality = $jogo.clamp(displayWidth * dpr / $jogo.LOGICAL_W, 1.25, 2);
+        const width = Math.round($jogo.LOGICAL_W * quality), height = Math.round($jogo.LOGICAL_H * quality);
+        if ($jogo.canvas.width !== width || $jogo.canvas.height !== height) {
+          $jogo.canvas.width = width; $jogo.canvas.height = height;
+        }
+        $jogo.ctx.setTransform($jogo.canvas.width / $jogo.LOGICAL_W, 0, 0, $jogo.canvas.height / $jogo.LOGICAL_H, 0, 0);
+        $jogo.ctx.imageSmoothingEnabled = true;
+        $jogo.ctx.imageSmoothingQuality = 'high';
+        $jogo.syncPowerUI();
+      }
+
+export function syncMobileLayout(){
+        document.body.classList.toggle('in-match',$jogo.startScreen.classList.contains('hidden'));
+        if($jogo.banner){ if($jogo.mobileLayout.matches && $jogo.startScreen.classList.contains('hidden')) $jogo.header.appendChild($jogo.banner); else $jogo.main.prepend($jogo.banner); }
+        requestAnimationFrame($jogo.resizeRenderCanvas);
+      }
+
+export function fullscreenChanged(){
+        const active=!!$jogo.fullscreenActive();
+        $jogo.fullscreenBtn.textContent=active?'Sair da tela cheia':'Tela cheia';
+        $jogo.fullscreenBtn.setAttribute('aria-pressed',String(active));
+        $jogo.fullscreenBtn.title=active?'Sair da tela cheia':'Tela cheia';
+        $jogo.fullscreenBtn.setAttribute('aria-label',$jogo.fullscreenBtn.title);
+        $jogo.syncMobileLayout();
+      }
+
+Object.assign($jogo, { showToast, renderBallChip, renderBallsBars, updateHUD, endGame, setMatchMenuOpen, openConfirm, closeConfirm, resizeRenderCanvas, syncMobileLayout, fullscreenChanged });
+
+export function iniciarAvisos() {
+      $jogo.toastTimer = null;
+}
+
+export function iniciarElementosPlacar() {
+      $jogo.p1Name = document.getElementById('p1Name');
+      $jogo.p2Name = document.getElementById('p2Name');
+      $jogo.p2Icon = document.getElementById('p2Icon');
+      $jogo.modeTitle = document.getElementById('modeTitle');
+      $jogo.modeSubtitle = document.getElementById('modeSubtitle');
+      $jogo.p1Card = document.getElementById('p1Card');
+      $jogo.p2Card = document.getElementById('p2Card');
+      $jogo.p1BallsBar = document.getElementById('p1BallsBar');
+      $jogo.p2BallsBar = document.getElementById('p2BallsBar');
+      $jogo.centerBallsBar = document.getElementById('centerBallsBar');
+      $jogo.toastEl = document.getElementById('toast');
+      $jogo.aimingBadge = document.getElementById('aimingBadge');
+}
+
+export function iniciarElementosResultado() {
+      $jogo.restartBtn = document.getElementById('restartBtn');
+      $jogo.menuBtn = document.getElementById('menuBtn');
+      $jogo.gameOverModal = document.getElementById('gameOverModal');
+      $jogo.modalEmoji = document.getElementById('modalEmoji');
+      $jogo.modalTitle = document.getElementById('modalTitle');
+      $jogo.modalReason = document.getElementById('modalReason');
+      $jogo.modalRestartBtn = document.getElementById('modalRestartBtn');
+      $jogo.modalMenuBtn = document.getElementById('modalMenuBtn');
+}
+
+export function vincularInterfacePartida() {
+      $jogo.matchMenuBtn = document.getElementById('matchMenuBtn');
+      $jogo.matchMenuModal = document.getElementById('matchMenuModal');
+      $jogo.closeMatchMenuBtn = document.getElementById('closeMatchMenuBtn');
+      $jogo.menuResignBtn = document.getElementById('menuResignBtn');
+      $jogo.menuHomeBtn = document.getElementById('menuHomeBtn');
+      $jogo.confirmActionModal = document.getElementById('confirmActionModal');
+      $jogo.confirmTitle = document.getElementById('confirmTitle');
+      $jogo.confirmMessage = document.getElementById('confirmMessage');
+      $jogo.confirmCancelBtn = document.getElementById('confirmCancelBtn');
+      $jogo.confirmProceedBtn = document.getElementById('confirmProceedBtn');
+      $jogo.pendingConfirmAction = null;
+      $jogo.matchMenuBtn?.addEventListener('click', () => {
+        if (!$jogo.startScreen.classList.contains('hidden')) return;
+        $jogo.setMatchMenuOpen(true);
+      });
+      $jogo.closeMatchMenuBtn?.addEventListener('click', () => $jogo.setMatchMenuOpen(false));
+      $jogo.matchMenuModal?.addEventListener('click', e => { if (e.target === $jogo.matchMenuModal) $jogo.setMatchMenuOpen(false); });
+      $jogo.confirmCancelBtn?.addEventListener('click', $jogo.closeConfirm);
+      $jogo.confirmActionModal?.addEventListener('click', e => { if (e.target === $jogo.confirmActionModal) $jogo.closeConfirm(); });
+      $jogo.confirmProceedBtn?.addEventListener('click', () => {
+        const fn = $jogo.pendingConfirmAction;
+        $jogo.closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+      $jogo.menuResignBtn?.addEventListener('click', () => {
+        $jogo.setMatchMenuOpen(false);
+        const loser = ($jogo.matchType === 'online' && $jogo.netPlayer) ? $jogo.netPlayer : $jogo.currentPlayer;
+        const winner = loser === 1 ? 2 : 1;
+        $jogo.openConfirm(
+          'Confirmar desistência',
+          `Tem certeza que deseja desistir? ${$jogo.playerName(winner)} vencerá a partida.`,
+          () => {
+            if ($jogo.matchType === 'online' && $jogo.netActive) $jogo.netMatchSend('leave');
+            $jogo.endGame(winner, `${$jogo.playerName(loser)} desistiu da partida.`, false);
+          }
+        );
+      });
+      $jogo.menuHomeBtn?.addEventListener('click', () => {
+        $jogo.setMatchMenuOpen(false);
+        $jogo.openConfirm(
+          'Sair para o Home',
+          'Atenção: se você sair da partida agora, ela será considerada derrota.',
+          () => {
+            if ($jogo.matchType === 'online' && $jogo.netActive) $jogo.netMatchSend('leave');
+            $jogo.openModeSelection();
+          }
+        );
+      });
+      $jogo.restartBtn?.addEventListener('click', $jogo.requestRestart);
+      $jogo.menuBtn?.addEventListener('click', $jogo.openModeSelection);
+      $jogo.modalRestartBtn.addEventListener('click', $jogo.requestRestart);
+      $jogo.modalMenuBtn.addEventListener('click', $jogo.openModeSelection);
+      $jogo.mobileLayout = matchMedia('(pointer:coarse) and (orientation:landscape)');
+      $jogo.banner = document.querySelector('.elegant-banner');
+      $jogo.main = document.querySelector('.game-main');
+      $jogo.header = document.querySelector('.game-header');
+      $jogo.mobileLayout.addEventListener('change',$jogo.syncMobileLayout);
+      $jogo.syncMobileLayout();
+      new MutationObserver($jogo.syncMobileLayout).observe($jogo.startScreen,{attributes:true,attributeFilter:['class']});
+      $jogo.fullscreenBtn = document.getElementById('fullscreenBtn');
+      $jogo.fullscreenActive = () => document.fullscreenElement || document.webkitFullscreenElement;
+      $jogo.fullscreenBtn.addEventListener('click', async () => {
+        try {
+          if($jogo.fullscreenActive()) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if(exit) await exit.call(document);
+          } else {
+            const root = document.documentElement;
+            const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+            if(!enter) throw new Error('unsupported');
+            await enter.call(root);
+          }
+        } catch(e) { alert('Tela cheia indisponível neste navegador. No iPhone, tente adicionar o site à Tela de Início.'); }
+      });
+      document.addEventListener('fullscreenchange',$jogo.fullscreenChanged);
+      document.addEventListener('webkitfullscreenchange',$jogo.fullscreenChanged);
+      window.addEventListener('resize', $jogo.resizeRenderCanvas);
+      if (typeof ResizeObserver !== 'undefined') {
+        const meterObserver = new ResizeObserver(() => $jogo.drawPowerCue(Math.round($jogo.shotPower * 100)));
+        meterObserver.observe($jogo.stickTrack);
+      }
+}
