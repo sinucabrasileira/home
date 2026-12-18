@@ -30,7 +30,6 @@
     .game-workspace { width:min(100%,1280px); flex:1; min-height:0; display:flex; align-items:stretch; justify-content:space-between; gap:10px; }
 
     .left-dock { position:relative; width:96px; flex-shrink:0; align-self:center; height:min(100%,calc(100dvh - 122px)); min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:7px 6px; gap:5px; }
-    .dock-top-tools { display:flex; flex-direction:column; align-items:center; gap:3px; width:100%; flex-shrink:0; }
 
     .spin-trigger { width:38px; height:38px; border-radius:50%; position:relative; border:2px solid #9ab0a6; background:radial-gradient(circle at 32% 26%,#ffffff,#e5ece9 58%,#7e948d); box-shadow:0 3px 8px #0007; display:grid; place-items:center; }
     .spin-trigger:hover { filter:brightness(1.06); }
@@ -129,35 +128,6 @@
     }
     .dpad-up { grid-column:2; grid-row:1; }
     .dpad-left { grid-column:1; grid-row:2; }
-    .dpad-center {
-      grid-column:2;
-      grid-row:2;
-      border-radius:9px;
-      border:1px solid #70e696;
-      background:linear-gradient(145deg,#49d57d,#289d56);
-      color:#061c0c;
-      font-size:7px;
-      font-weight:900;
-      letter-spacing:-0.02em;
-    }
-    .dpad-center.oscillating {
-      background:linear-gradient(145deg,#f59e0b,#dc2626);
-      border-color:#fde047;
-      color:#ffffff;
-    }
-    .dpad-cancel-btn {
-      width:84px;
-      padding:3px 6px;
-      border-radius:7px;
-      border:1px solid #f87171;
-      background:linear-gradient(145deg,#7f1d1d,#450a0a);
-      color:#fee2e2;
-      font-size:8.5px;
-      font-weight:800;
-      letter-spacing:.03em;
-      text-transform:uppercase;
-    }
-    .dpad-cancel-btn:hover { filter:brightness(1.15); }
     .dpad-right { grid-column:3; grid-row:2; }
     .dpad-down { grid-column:2; grid-row:3; }
 
@@ -224,12 +194,10 @@
     @media(max-width:720px){
       body{padding:5px;gap:5px}
       .game-workspace{gap:6px}
-      .left-dock{width:92px;padding:5px 4px;gap:4px}
-      .graduated-chamber{width:52px;min-height:60px}
-      .dpad-dock{width:84px;height:78px;grid-template-columns:24px 32px 24px;grid-template-rows:22px 30px 22px;gap:2px}
-      .dpad-cancel-btn{width:84px;font-size:9px;padding:4px 6px}
-      .dpad-btn{font-size:12px}
-      .dpad-center{font-size:7.5px}
+      .left-dock{width:76px;padding:5px 4px;gap:4px}
+      .graduated-chamber{width:50px;min-height:60px}
+      .dpad-dock{width:68px;height:66px;grid-template-columns:18px 26px 18px;grid-template-rows:17px 26px 17px}
+      .dpad-btn{font-size:8px}
       .spin-trigger,.angle-trigger{width:34px;height:34px}
       .player{min-width:0;padding:4px 6px;gap:6px}
       .player-icon{width:28px;height:28px;font-size:15px}
@@ -239,66 +207,95 @@
       .player strong{font-size:10px}
       .match-info strong{font-size:10px}
       .mode-grid, .match-type-grid{grid-template-columns:1fr}
-      .angle-popover{left:96px;width:186px}
+      .angle-popover{left:80px;width:186px}
     }
-
+  
     .profile-field{display:grid;gap:5px;text-align:left;margin:0 auto 16px;max-width:360px;font-size:12px;color:#c5e7cd}
     .bot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
     .bot-choice{padding:9px;text-align:left;border:1px solid #385042;border-radius:8px;background:#14211b;color:#effaf4;font-size:12px}
     .bot-choice:hover,.bot-choice:focus-visible{border-color:#5fe08c;background:#234c38}
     .bot-choice small{margin-top:3px;color:#a9bdb0}
     #startScreen{overflow:auto}.start-card{max-height:calc(100dvh - 36px);overflow:auto}.player strong{overflow:hidden;text-overflow:ellipsis;max-width:100%}.player>div{min-width:0}
-
+  
     #rotateNotice{display:none}
     @media (pointer:coarse) and (orientation:portrait){
       body.in-match #rotateNotice{position:fixed;inset:0;z-index:9999;background:#101c16;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:12px;touch-action:none}
       #rotateNotice svg{width:76px;height:76px;color:#91e9a8} #rotateNotice strong{font-size:22px} #rotateNotice p{margin:0;color:#b6c9bd;font-size:14px}
     }
-    @media (pointer:coarse) and (orientation:landscape){
-      html:has(body.in-match),body.in-match{width:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
-      body.in-match{padding:max(2px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) max(2px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left));gap:2px}
-      body.in-match .game-header{width:100%;max-width:none;padding:1px 5px;gap:4px;border-radius:6px;min-height:30px}
-      body.in-match .player{padding:1px 3px;gap:3px;border-radius:5px;max-width:none;flex:1;min-width:0}
-      body.in-match .player-icon{width:22px;height:22px;font-size:12px}
-      body.in-match .player strong,body.in-match .match-info strong{font-size:10px;line-height:1.05}
-      body.in-match .player-balls-bar,body.in-match .center-balls-bar{gap:2px;margin-top:1px;min-height:0}
-      body.in-match .player-balls-bar>div,body.in-match .center-balls-bar>div{width:12px;height:12px;font-size:7px}
-      body.in-match .match-info{gap:0;flex:1.5;max-width:none}
-      body.in-match .match-info small{font-size:8px}
-      body.in-match .game-workspace{width:100%;max-width:none;gap:4px;min-height:0}
-      body.in-match .left-dock{width:clamp(74px,12.5vw,98px);height:100%;padding:3px;gap:3px;border-radius:6px}
-      body.in-match .dock-top-tools{display:grid;grid-template-columns:1fr 1fr;gap:2px;justify-items:center;align-items:center}
-      body.in-match #openSpinModalBtn{grid-column:1;grid-row:1}
-      body.in-match #spinMiniLabel{grid-column:1;grid-row:2}
-      body.in-match #angleCueBtn{grid-column:2;grid-row:1}
-      body.in-match #angleMiniLabel{grid-column:2;grid-row:2}
-      body.in-match .spin-trigger,body.in-match .angle-trigger{width:28px;height:28px}
-      body.in-match .angle-trigger svg{width:16px;height:16px}
-      body.in-match .dock-micro{font-size:7.5px}
-      body.in-match .power-stick-wrap{min-height:0;gap:1px}
-      body.in-match .graduated-chamber{width:46px;min-height:0;--meter-pad:6px}
-      body.in-match .power-readout{font-size:9px}
-      body.in-match .dpad-area{gap:2px;width:100%}
-      body.in-match .dpad-dock{width:100%;height:78px;grid-template-columns:1fr 1.35fr 1fr;grid-template-rows:22px 30px 22px;gap:2px;padding:2px}
-      body.in-match .dpad-btn{font-size:13px}
-      body.in-match .dpad-center{font-size:8px}
-      body.in-match .dpad-cancel-btn{width:100%;padding:3px 2px;font-size:8.5px}
-      body.in-match .game-main{gap:0;position:relative;justify-content:center;container-type:size}
-      body.in-match .stage{width:min(100%,calc(100cqh * 1122 / 644));max-width:none;min-width:0;flex:none;aspect-ratio:1122 / 644;margin:auto;border-radius:5px}
-      body.in-match #gameCanvas{width:100%;height:auto;max-height:none;object-fit:contain;border-radius:5px}
-      body.in-match .elegant-banner{position:static;flex-shrink:0;width:auto;max-width:none;padding:0;border:0;background:none;z-index:5;pointer-events:none}
-      body.in-match .elegant-msg{display:none}
-      body.in-match .top-mini-actions{gap:2px;pointer-events:auto}
-      body.in-match .top-mini-actions button{font-size:8px;padding:2px 4px;background:#17231ee8}
-      body.in-match .angle-popover{left:100%;top:0;width:180px;max-height:100%;overflow:auto;padding:7px}
+    @media (pointer:coarse) and (orientation:landscape){html:has(body.in-match),body.in-match{width:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}body.in-match{padding:max(2px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) max(2px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left));gap:2px}body.in-match .game-header{width:100%;max-width:none;padding:1px 5px;gap:4px;border-radius:6px;min-height:30px}body.in-match .player{padding:1px 3px;gap:3px;border-radius:5px;max-width:none;flex:1;min-width:0}body.in-match .player-icon{width:22px;height:22px;font-size:12px}body.in-match .player strong,body.in-match .match-info strong{font-size:10px;line-height:1.05}body.in-match .player-balls-bar,body.in-match .center-balls-bar{gap:2px;margin-top:1px;min-height:0}body.in-match .player-balls-bar>div,body.in-match .center-balls-bar>div{width:12px;height:12px;font-size:7px}body.in-match .match-info{gap:0;flex:1.5;max-width:none}body.in-match .match-info small{font-size:8px}body.in-match .game-workspace{width:100%;max-width:none;gap:3px;min-height:0}body.in-match .left-dock{width:clamp(55px,9vw,76px);height:100%;padding:2px;gap:2px;border-radius:6px}body.in-match .spin-trigger,body.in-match .angle-trigger{width:25px;height:25px}body.in-match .angle-trigger svg{width:15px;height:15px}body.in-match .dock-micro{font-size:7px}body.in-match .power-stick-wrap{min-height:0;gap:1px}body.in-match .graduated-chamber{width:44px;min-height:0;--meter-pad:6px}body.in-match .power-readout{font-size:9px}body.in-match .dpad-area{gap:1px;width:100%}body.in-match .dpad-dock{width:100%;height:58px;grid-template-columns:1fr 1.3fr 1fr;grid-template-rows:15px 20px 15px;gap:1px;padding:2px}body.in-match .dpad-btn{font-size:9px}body.in-match .game-main{gap:0;position:relative;justify-content:center;container-type:size}body.in-match .stage{width:min(100%,calc(100cqh * 1122 / 644));max-width:none;min-width:0;flex:none;aspect-ratio:1122 / 644;margin:auto;border-radius:5px}body.in-match #gameCanvas{width:100%;height:auto;max-height:none;object-fit:contain;border-radius:5px}body.in-match .elegant-banner{position:static;flex-shrink:0;width:auto;max-width:none;padding:0;border:0;background:none;z-index:5;pointer-events:none}body.in-match .elegant-msg{display:none}body.in-match .top-mini-actions{gap:2px;pointer-events:auto}body.in-match .top-mini-actions button{font-size:8px;padding:2px 4px;background:#17231ee8}body.in-match .angle-popover{left:100%;top:0;width:180px;max-height:100%;overflow:auto;padding:7px}
+
     }
 
-    #fullscreenBtn{display:none}
-    body.in-match .game-main{position:relative}
-    body.in-match #fullscreenBtn{display:grid;place-items:center;position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:46px;padding:0;font-size:29px;line-height:1;border-radius:9px;z-index:8;color:#effaf4;border-color:#577364;background:#20352b;touch-action:manipulation}
-    body.in-match .stage{width:calc(100% - 48px);margin-left:auto;margin-right:max(48px,calc((100% - (100dvh - 122px) * 1.74) / 2))}
+    /* Painel lateral direito responsivo, sem sobrepor a mesa. */
+    .left-dock {width:74px;justify-content:center}
+    .right-dock {
+      position:relative; width:126px; flex-shrink:0; align-self:center;
+      height:min(100%,calc(100dvh - 122px)); min-height:0;
+      display:flex; flex-direction:column; align-items:center;
+      padding:7px 6px; gap:clamp(5px,1.3vh,13px);
+    }
+    #fullscreenBtn {
+      width:100%; min-height:40px; padding:6px 4px; white-space:normal;
+      line-height:1.15; font-size:12px; font-weight:750; color:#effaf4;
+      border-color:#577364; background:#20352b; touch-action:manipulation;
+    }
+    #fullscreenBtn[aria-pressed="true"] {border-color:#70e696;background:#244735}
+    .control-title {
+      display:block;width:100%;text-align:center;font-size:11px;font-weight:750;
+      line-height:1.15;color:#e1f1e7;flex-shrink:0;
+    }
+    .side-tool,.right-dock .dpad-area {
+      width:100%;padding:6px 4px;border:1px solid #3c5447;border-radius:9px;
+      background:linear-gradient(150deg,#20332a,#14221b);box-shadow:inset 0 1px 0 #ffffff09;
+    }
+    .side-tool {display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;position:relative}
+    .left-dock .control-title{color:#dceee3;max-width:100%;padding:3px 0}
+    .right-dock .dpad-area .control-title{margin-bottom:2px}
+    .right-dock .spin-trigger,.right-dock .angle-trigger{width:46px;height:46px}
+    .right-dock .dock-micro{font-size:10px}
+    .right-dock .angle-trigger svg{width:25px;height:25px}
+    .right-dock .angle-popover {left:auto;right:calc(100% + 8px);top:0;width:210px;max-width:calc(100vw - 150px)}
+    .right-dock .dpad-area {flex:1;min-height:0;max-height:205px;justify-content:flex-start;gap:4px}
+    .right-dock .dpad-dock{
+      width:100%;height:auto;min-height:0;max-height:174px;flex:1;
+      grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+      gap:4px;padding:0;border:0;background:transparent;
+    }
+    .right-dock .dpad-btn {
+      min-width:0;min-height:0;border-radius:8px;
+      border:1px solid #4c6959;background:linear-gradient(160deg,#2c4337,#17281f);
+      box-shadow:inset 0 1px 0 #ffffff12,0 2px 3px #0003;color:#e5f4eb;
+    }
+    .right-dock .dpad-btn svg{width:clamp(16px,3.8vh,25px);height:clamp(16px,3.8vh,25px);max-width:72%;max-height:78%;pointer-events:none}
+    .right-dock .dpad-btn:hover:not(:disabled){border-color:#70e696;background:linear-gradient(150deg,#365b45,#254033)}
+    .right-dock .dpad-btn:active:not(:disabled),.right-dock .dpad-btn.pressed{border-color:#8df3a8;background:#326646}
+    .dpad-up {grid-column:2 / 4;grid-row:1}
+    .dpad-left {grid-column:1 / 3;grid-row:2}
+    .dpad-right {grid-column:3 / 5;grid-row:2}
+    .dpad-down {grid-column:2 / 4;grid-row:3}
+    body.in-match .stage {width:100%;margin:auto}
+    @media(max-width:720px){
+      .left-dock{width:62px}
+      .right-dock{width:100px;padding:5px 4px}
+      .right-dock .spin-trigger,.right-dock .angle-trigger{width:36px;height:36px}
+    }
     @media (pointer:coarse) and (orientation:landscape){
-      body.in-match .stage{width:min(calc(100% - 48px),calc(100cqh * 1122 / 644));margin-left:auto;margin-right:max(48px,calc((100% - 100cqh * 1122 / 644) / 2))}
+      body.in-match .left-dock{width:clamp(49px,7vw,62px)}
+      body.in-match .right-dock{width:clamp(78px,12vw,104px);height:100%;padding:3px;gap:clamp(2px,1.1vh,5px);border-radius:6px}
+      body.in-match #fullscreenBtn{min-height:clamp(27px,10vh,38px);font-size:clamp(9px,2.8vh,11px);padding:2px}
+      body.in-match .right-dock .side-tool{gap:1px;padding:2px;border-radius:6px}
+      body.in-match .control-title{font-size:clamp(8px,2.7vh,10px);line-height:1.05}
+      body.in-match .left-dock .control-title{padding:1px 0}
+      body.in-match .right-dock .spin-trigger,body.in-match .right-dock .angle-trigger{width:clamp(24px,10vh,38px);height:clamp(24px,10vh,38px)}
+      body.in-match .right-dock .angle-trigger svg{width:19px;height:19px}
+      body.in-match .right-dock .dock-micro{font-size:clamp(8px,2.6vh,10px)}
+      body.in-match .right-dock .dpad-area{gap:1px;padding:2px;border-radius:6px;max-height:150px}
+      body.in-match .right-dock .dpad-area .control-title{margin-bottom:0}
+      body.in-match .right-dock .dpad-dock{height:auto;max-height:132px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2px;padding:0}
+      body.in-match .right-dock .dpad-btn{border-radius:6px}
+      body.in-match .right-dock .dpad-btn svg{width:clamp(13px,5vh,20px);height:clamp(13px,5vh,20px)}
+      body.in-match .right-dock .angle-popover{left:auto;right:calc(100% + 5px);top:auto;bottom:0;width:180px;max-height:none;max-width:calc(100vw - 120px);padding:7px}
+      body.in-match .stage{width:min(100%,calc(100cqh * 1122 / 644));margin:auto}
     }
   </style>
 </head>
@@ -330,6 +327,7 @@
             <span class="mode-tag">Mesma tela</span>
           </button>
         </div>
+
       </div>
       <div id="stepOnlineChoice" class="hidden">
         <span class="start-badge">Online</span>
@@ -382,9 +380,9 @@
         <div id="botGrid" class="bot-grid"></div>
         <div class="back-row"><button id="backFromBot" class="secondary-button" type="button">← Voltar</button></div>
       </div>
-      <div id="wsConfigBox" class="ws-box hidden">
-        <strong id="peerLobbyTitle">Seu desafio online</strong>
-        <div id="peerHostControls" style="display:grid;gap:10px">
+        <div id="wsConfigBox" class="ws-box hidden">
+          <strong id="peerLobbyTitle">Seu desafio online</strong>
+          <div id="peerHostControls" style="display:grid;gap:10px">
           <small id="peerOwnConditions"></small>
           <div class="ws-row">
             <input id="peerCode" class="ws-input" readonly placeholder="Gerando código…" aria-label="Seu código" style="max-width:180px;font: bold 18px monospace;letter-spacing:3px">
@@ -392,8 +390,8 @@
             <button id="peerNew" class="secondary-button" type="button">Novo código</button>
           </div>
           <small>Envie seu código ao adversário e aguarde a aceitação.</small>
-        </div>
-        <div id="peerGuestControls" style="display:grid;gap:10px">
+          </div>
+          <div id="peerGuestControls" style="display:grid;gap:10px">
           <small>Informe o código que o anfitrião enviou para consultar as condições.</small>
           <div class="ws-row">
             <input id="peerTarget" class="ws-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código do adversário" aria-label="Código do adversário" style="text-transform:uppercase">
@@ -408,10 +406,11 @@
             </div>
           </div>
           <button id="peerRetry" type="button" class="secondary-button hidden">Reconectar</button>
+          </div>
+          <div id="wsStatusText" class="ws-status" role="status" aria-live="polite"></div>
+          <div class="back-row"><button id="backFromPeer" class="secondary-button" type="button">← Voltar</button></div>
         </div>
-        <div id="wsStatusText" class="ws-status" role="status" aria-live="polite"></div>
-        <div class="back-row"><button id="backFromPeer" class="secondary-button" type="button">← Voltar</button></div>
-      </div>
+
     </div>
   </div>
 
@@ -438,24 +437,9 @@
   </header>
 
   <div class="game-workspace">
-    <aside class="left-dock panel" aria-label="Controles laterais">
-      <div class="dock-top-tools">
-        <button id="openSpinModalBtn" class="spin-trigger" type="button" title="Clique para abrir a bola de efeito">
-          <span id="miniSpinDot" class="spin-trigger-dot"></span>
-        </button>
-        <span id="spinMiniLabel" class="dock-micro">Centro</span>
-
-        <button id="angleCueBtn" class="angle-trigger" type="button" aria-expanded="false" title="Clique para ajustar o ângulo do taco">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="4" y1="20" x2="20" y2="4" />
-            <circle cx="18.5" cy="5.5" r="2" fill="#38bdf8" stroke="none" />
-          </svg>
-        </button>
-        <span id="angleMiniLabel" class="dock-micro">0°</span>
-      </div>
-
+    <aside class="left-dock panel" aria-label="Força da tacada">
       <div class="power-stick-wrap">
-        <span class="dock-micro">Puxe p/ baixo</span>
+        <span class="control-title">Puxe para tacar</span>
         <div id="stickTrack" class="graduated-chamber" role="slider" tabindex="0" aria-label="Força da tacada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical" aria-disabled="false" title="Segure e puxe o taco para baixo. Solte para tacar; volte ao topo para cancelar.">
           <div id="graduatedMarks" class="graduated-marks"></div>
           <div class="grad-labels">
@@ -470,39 +454,13 @@
         <span id="powerValue" class="power-readout">0%</span>
       </div>
 
-      <div class="dpad-area">
-        <div id="dpadControl" class="dpad-dock" role="group" aria-label="Direcional de mira e disparo">
-          <button id="dpadUp" class="dpad-btn dpad-up" type="button" title="Mirar para cima">▲</button>
-          <button id="dpadLeft" class="dpad-btn dpad-left" type="button" title="Girar / mirar à esquerda">◀</button>
-          <button id="dpadCenter" class="dpad-btn dpad-center" type="button" title="Aperte para descer/subir o taco; aperte novamente para disparar">PUXAR</button>
-          <button id="dpadRight" class="dpad-btn dpad-right" type="button" title="Girar / mirar à direita">▶</button>
-          <button id="dpadDown" class="dpad-btn dpad-down" type="button" title="Mirar para baixo">▼</button>
-        </div>
-        <button id="dpadCancelBtn" class="dpad-cancel-btn hidden" type="button" title="Cancelar tacada">Cancelar</button>
-      </div>
-
-      <div id="anglePopover" class="angle-popover hidden" role="dialog" aria-label="Ângulo do taco">
-        <h4>
-          <span>Ângulo do Taco</span>
-          <button id="closeAnglePopoverBtn" class="secondary-button" type="button" style="padding:2px 7px;">✕</button>
-        </h4>
-        <div class="angle-row">
-          <label for="angleSlider">Direção (0°–359°)</label>
-          <input id="angleSlider" type="range" min="0" max="359" value="0" step="1">
-        </div>
-        <div class="angle-row">
-          <label for="elevationSlider">Inclinação <output id="elevationValue">0°</output></label>
-          <input id="elevationSlider" type="range" min="0" max="60" value="0" step="1">
-        </div>
-        <small id="curveHint">Eleve o taco + efeito lateral para dar curva.</small>
-      </div>
     </aside>
 
     <main class="game-main">
       <div class="elegant-banner">
         <div class="elegant-msg">
           <span class="elegant-dot"></span>
-          <span>Use o direcional para mirar e o botão central para puxar/disparar • ou arraste o taco e a barra lateral.</span>
+          <span>Mire com as setas ou arraste o taco na mesa • puxe e solte o taco de força à esquerda para tacar.</span>
         </div>
         <div class="top-mini-actions">
           <button id="restartBtn" class="secondary-button" type="button">Reiniciar</button>
@@ -510,13 +468,55 @@
         </div>
       </div>
 
-      <button id="fullscreenBtn" class="secondary-button" type="button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
       <div class="stage" id="stage">
         <canvas id="gameCanvas" width="1122" height="644" aria-label="Mesa de sinuca"></canvas>
         <div id="toast" class="opacity-0" role="status"></div>
         <div id="aimingBadge" class="hidden">Mirando</div>
       </div>
     </main>
+    <aside class="right-dock panel" aria-label="Controles de mira e efeito">
+      <button id="fullscreenBtn" class="secondary-button" type="button" title="Tela cheia" aria-label="Tela cheia" aria-pressed="false">Tela cheia</button>
+      <div class="side-tool">
+        <span class="control-title">Colocar efeito</span>
+        <button id="openSpinModalBtn" class="spin-trigger" type="button" title="Ajustar efeito da bola branca" aria-label="Ajustar efeito da bola branca">
+          <span id="miniSpinDot" class="spin-trigger-dot"></span>
+        </button>
+        <span id="spinMiniLabel" class="dock-micro">Centro</span>
+
+      </div>
+      <div class="side-tool elevation-tool">
+        <span class="control-title">Elevação do taco</span>
+        <button id="angleCueBtn" class="angle-trigger" type="button" aria-expanded="false" title="Elevar o taco" aria-label="Elevar o taco">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="20" x2="20" y2="4" />
+            <circle cx="18.5" cy="5.5" r="2" fill="#38bdf8" stroke="none" />
+          </svg>
+        </button>
+        <span id="angleMiniLabel" class="dock-micro">0°</span>
+      <div id="anglePopover" class="angle-popover hidden" role="dialog" aria-label="Elevação do taco">
+        <h4>
+          <span>Elevação do taco</span>
+          <button id="closeAnglePopoverBtn" class="secondary-button" type="button" style="padding:2px 7px;">✕</button>
+        </h4>
+        <div class="angle-row">
+          <label for="elevationSlider">Inclinação <output id="elevationValue">0°</output></label>
+          <input id="elevationSlider" type="range" min="0" max="60" value="0" step="1">
+        </div>
+        <small id="curveHint">Eleve o taco + efeito lateral para dar curva.</small>
+      </div>
+      </div>
+
+      <div class="dpad-area">
+        <span class="control-title">Mira mais precisa</span>
+        <div id="dpadControl" class="dpad-dock" role="group" aria-label="Direcional de mira">
+          <button id="dpadUp" aria-label="Mirar para cima" class="dpad-btn dpad-up" type="button" title="Mirar para cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button id="dpadLeft" aria-label="Mirar à esquerda" class="dpad-btn dpad-left" type="button" title="Girar / mirar à esquerda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button id="dpadRight" aria-label="Mirar à direita" class="dpad-btn dpad-right" type="button" title="Girar / mirar à direita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button id="dpadDown" aria-label="Mirar para baixo" class="dpad-btn dpad-down" type="button" title="Mirar para baixo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+      </div>
+
+    </aside>
   </div>
 
   <div id="spinModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="spinModalTitle">
@@ -593,6 +593,7 @@
           return {...seg, jaw:seg.len<95};
         })
       );
+
       }
       const BASE_POCKETS = [
         { name:'superior esquerda', a:[45,58], b:[56,42] },
@@ -680,8 +681,6 @@
       let toastTimer = null;
       let botThinkTimer = null;
 
-      let isPowerOscillating = false;
-      let oscDir = 1;
 
       const startScreen = document.getElementById('startScreen');
       const selectedModeBadge = document.getElementById('selectedModeBadge');
@@ -711,8 +710,6 @@
       const dpadDown = document.getElementById('dpadDown');
       const dpadLeft = document.getElementById('dpadLeft');
       const dpadRight = document.getElementById('dpadRight');
-      const dpadCenter = document.getElementById('dpadCenter');
-      const dpadCancelBtn = document.getElementById('dpadCancelBtn');
 
       const openSpinModalBtn = document.getElementById('openSpinModalBtn');
       const spinModal = document.getElementById('spinModal');
@@ -727,7 +724,6 @@
       const angleCueBtn = document.getElementById('angleCueBtn');
       const anglePopover = document.getElementById('anglePopover');
       const closeAnglePopoverBtn = document.getElementById('closeAnglePopoverBtn');
-      const angleSlider = document.getElementById('angleSlider');
       const angleMiniLabel = document.getElementById('angleMiniLabel');
       const elevationSlider = document.getElementById('elevationSlider');
       const elevationValue = document.getElementById('elevationValue');
@@ -761,25 +757,11 @@
 
       const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
       const radians = v => v * Math.PI / 180;
-      const normalizeDeg = rad => {
-        const deg = Math.round((rad * 180) / Math.PI) % 360;
-        return deg < 0 ? deg + 360 : deg;
-      };
-
-      function isTouchPointer(pointerType) {
-        return pointerType === 'touch' || pointerType === 'pen' || matchMedia('(pointer:coarse)').matches;
-      }
-
-      function syncAngleControls() {
-        const deg = normalizeDeg(aimAngle);
-        angleSlider.value = String(deg);
-        angleMiniLabel.textContent = `${deg}°`;
-      }
-
       function syncElevationUI() {
         cueElevation = clamp(Math.round(cueElevation), 0, 60);
         elevationSlider.value = String(cueElevation);
         elevationValue.textContent = cueElevation + '°';
+        angleMiniLabel.textContent = cueElevation+'°';
         curveHint.textContent = cueElevation > 0
           ? 'Combine com efeito lateral (curva).'
           : 'Eleve o taco + efeito lateral para dar curva.';
@@ -906,43 +888,17 @@
 
       function updateDpadUI() {
         const locked = isMoving || gameOver || !startScreen.classList.contains('hidden') || turnLocked();
-        const activeOsc = isPowerOscillating && !locked;
         dpadUp.disabled = locked;
         dpadDown.disabled = locked;
         dpadLeft.disabled = locked;
         dpadRight.disabled = locked;
-        dpadCenter.disabled = locked;
-        dpadCenter.classList.toggle('oscillating', activeOsc);
-        dpadCenter.textContent = activeOsc ? 'TACAR' : 'PUXAR';
-        dpadCancelBtn.classList.toggle('hidden', !activeOsc);
-        dpadCancelBtn.disabled = locked;
       }
 
-      function stopPowerOscillation(resetPower = false) {
-        isPowerOscillating = false;
-        if (resetPower) {
-          shotPower = 0;
-          cuePullback = 0;
-          syncPowerUI();
-        }
+      function resetPowerControl() {
+        shotPower = 0;
+        cuePullback = 0;
+        syncPowerUI();
         updateDpadUI();
-      }
-
-      function togglePowerOscillationAndShoot() {
-        if (!canPrepareShot()) return;
-        if (!isPowerOscillating) {
-          isPowerOscillating = true;
-          oscDir = 1;
-          if (shotPower <= 0.01) shotPower = 0.01;
-          syncPowerUI();
-          updateDpadUI();
-        } else {
-          isPowerOscillating = false;
-          updateDpadUI();
-          if (shotPower <= 0) shotPower = 0.01;
-          syncPowerUI();
-          shoot();
-        }
       }
 
       function setAimingState(active) {
@@ -1027,7 +983,7 @@
         }, duration);
       }
 
-      let menuFlow = '';
+      let menuFlow = ''; // 'host' | 'guest' | 'bot' | 'local'
       function showMenuStep(id) {
         for(const name of ['stepMatchTypeView','stepOnlineChoice','stepModeView','stepTableView','botConfigBox','wsConfigBox']) {
           document.getElementById(name).classList.toggle('hidden',name!==id);
@@ -1041,7 +997,7 @@
         stopOnline();
         matchType='local';
         clearTimeout(botThinkTimer);
-        stopPowerOscillation(true);
+        resetPowerControl();
         cancelStickDrag();
         clearAimPointer();
         isMoving = false;
@@ -1104,6 +1060,8 @@
         initGame();
       }
 
+      // PeerJS / WebRTC: somente partidas recreativas. O anfitrião valida
+      // os turnos e publica o estado final usando o motor de física original.
       const PEER_PREFIX = 'sinucabrasileira-v1-';
       const $peer = id => document.getElementById(id);
       const peerStatus = msg => wsStatusText.textContent = msg;
@@ -1164,12 +1122,13 @@
         closeConnection();
         if (playing) {
           isMoving = false;
-          stopPowerOscillation(true);
+          resetPowerControl();
           cancelStickDrag(true);
           clearAimPointer();
           updateHUD();
           openModeSelection();
           showToast(msg+' Volte ao modo online para um novo desafio.',5000);
+          // O menu sobrepõe o toast da mesa; mantenha a mensagem também no lobby.
           openOnlineChoice(msg);
         }
         peerStatus(msg);
@@ -1207,7 +1166,7 @@
             stopOnline(); openPeerLobby(); return;
           }
           if (err.type === 'peer-unavailable' && netRole === 'guest') { netLost('Código não encontrado ou jogador indisponível.'); return; }
-          if (netActive && netConn?.open) return;
+          if (netActive && netConn?.open) return; // sinalização não encerra um DataChannel ativo
           if (netConn) netLost('Não foi possível conectar ao adversário. Tente novamente.');
           else { stopOnline(); peerStatus('Não foi possível conectar ao serviço PeerJS. Tente novamente.'); }
         });
@@ -1358,8 +1317,8 @@
         gameOver=!!s.gameOver; isMoving=false; curveRate=0; cueStrikeAnim=0;
         firstHitBall=null; pocketedThisTurn=[]; scratchThisTurn=false; hitRailBeforeFirstBall=false;
         aimAngle=Number(s.aimAngle)||0; guideKey=''; guideMemo=null;
-        stopPowerOscillation(true); cancelStickDrag(); clearAimPointer();
-        resetShotModifiersAfterShot(); syncAngleControls(); syncPowerUI();
+        resetPowerControl(); cancelStickDrag(); clearAimPointer();
+        resetShotModifiersAfterShot(); syncPowerUI();
         if(gameOver && s.result) {
           if(newResult) playSound(s.result.emoji==='🏆'?'win':'lose');
           modalEmoji.textContent=s.result.emoji; modalTitle.textContent=s.result.title; modalReason.textContent=s.result.reason;
@@ -1376,7 +1335,7 @@
       }
       function loadShot(s) {
         aimAngle=s.aimAngle; applySpinPosition(s.spinX,s.spinY);
-        cueElevation=s.cueElevation; shotPower=s.shotPower; syncAngleControls(); syncElevationUI(); syncPowerUI();
+        cueElevation=s.cueElevation; shotPower=s.shotPower; syncElevationUI(); syncPowerUI();
       }
       function requestRestart() {
         if(matchType!=='online') { initGame(); return; }
@@ -1459,7 +1418,6 @@
           }
           aimAngle+=(Math.random()-0.5)*(0.16*(1-skill)+0.004);
           shotPower=clamp(shotPower+(Math.random()-0.5)*0.25*(1-skill),0.12,1);
-          syncAngleControls();
           syncPowerUI();
           shoot(true);
         }, 700);
@@ -1469,7 +1427,7 @@
         openingShot = true;
         remoteBreakVariation = null;
         clearTimeout(botThinkTimer);
-        stopPowerOscillation(true);
+        resetPowerControl();
         cancelStickDrag();
         clearAimPointer();
         applyMatchTypeLabels();
@@ -1560,7 +1518,6 @@
 
         aimAngle = 0;
         resetShotModifiersAfterShot();
-        syncAngleControls();
         syncPowerUI();
         updateHUD();
         scheduleBotMoveIfNeeded();
@@ -1656,7 +1613,6 @@
         openSpinModalBtn.disabled = isMoving || gameOver || botTurnLocked;
         angleCueBtn.disabled = isMoving || gameOver || botTurnLocked;
         elevationSlider.disabled = isMoving || gameOver || botTurnLocked;
-        angleSlider.disabled = isMoving || gameOver || botTurnLocked;
         resetSpinBtn.disabled = isMoving || gameOver || botTurnLocked;
         stickTrack.setAttribute('aria-disabled', String(isMoving || gameOver || botTurnLocked));
         updateDpadUI();
@@ -1664,7 +1620,7 @@
 
       function endGame(winner, reason, isWinByBalls = false) {
         clearTimeout(botThinkTimer);
-        stopPowerOscillation(true);
+        resetPowerControl();
         gameOver = true;
         isMoving = false;
         setAimingState(false);
@@ -1696,7 +1652,6 @@
         if (!fromRemoteOrBot && getComputedStyle(document.getElementById("rotateNotice")).display !== "none") return;
         if (isMoving || gameOver || cueBall.pocketed || !startScreen.classList.contains('hidden')) return;
         if (!fromRemoteOrBot && turnLocked()) return;
-        stopPowerOscillation(false);
         if (shotPower <= 0) {
           shotPower = 0;
           cuePullback = 0;
@@ -1708,7 +1663,7 @@
           const packet=shotPacket();
           netWaiting=true;
           if(netMatchSend('shot-request',{seq:netSeq,shot:packet})) {
-            stopPowerOscillation(true); clearAimPointer(); updateHUD();
+            resetPowerControl(); clearAimPointer(); updateHUD();
             netTimer(15000,()=>netLost('O anfitrião não respondeu à tacada.'));
           }
           return;
@@ -1716,6 +1671,7 @@
         try { ensureAudio(); } catch (e) {}
         setAimingState(false);
 
+        // Microvariações somente na abertura; o mesmo valor é transmitido ao adversário.
         let breakVariation = { angle:0, speed:1 };
         if (openingShot) {
           if (matchType === 'online' && netRole==='guest' && fromRemoteOrBot) {
@@ -1784,6 +1740,8 @@
         return false;
       }
 
+      // A mesa fica aberta durante toda a tacada de definição, inclusive no estouro.
+      // A ordem ou diferença de tempo entre as caídas não interfere.
       function resolveOpenParity(numberedPocketed, penaltyPocketed) {
         if (playerParity[1] || playerParity[2] || scratchThisTurn ||
             !firstHitBall || firstHitBall.isPenalty || penaltyPocketed) return null;
@@ -1829,6 +1787,7 @@
 
         if (scratchThisTurn) respawnCueBall();
 
+        // Guarda o estado original: não havia grupo adversário no início desta jogada.
         const wasOpen = !playerParity[1] && !playerParity[2];
         const numberedPocketed = pocketedThisTurn.filter(b => !b.isCue && !b.isPenalty);
         const penaltyPocketed = pocketedThisTurn.some(b => b.isPenalty);
@@ -1991,15 +1950,19 @@
         return inward <= depth && (out > 0.015 || speed <= STOP_SPEED * 2);
       }
 
+      let physicsStepCounter = 0;
       function commitPocket(b, p) {
         const speed = Math.hypot(b.vx, b.vy);
         b.fall = { age:0, duration:clamp(13 - speed * 0.21, 8, 13),
           fromX:b.x, fromY:b.y, toX:p.centerX - p.nx * 3, toY:p.centerY - p.ny * 3 };
         b.pocketed = true;
+        b.pocketStep = physicsStepCounter;
         b.vx = b.vy = 0;
         playSound('pocket');
         if (b.isCue) scratchThisTurn = true;
-        else pocketedThisTurn.push(b);
+        else {
+          pocketedThisTurn.push(b);
+        }
       }
       function atPocket(b) {
         for (const p of POCKETS) {
@@ -2021,6 +1984,7 @@
 
       function stepPhysics() {
         if (!isMoving) return;
+        physicsStepCounter++;
         const maxSpeed = Math.max(0, ...balls.filter(b => !b.pocketed).map(b => Math.hypot(b.vx, b.vy)));
         const subSteps = Math.max(8, Math.ceil(maxSpeed / (BALL_R * 0.13)));
         let anyMoving = false;
@@ -2120,6 +2084,7 @@
           isMoving = false;
           curveRate = 0;
           if(matchType==='online' && netRole==='guest') {
+            // A simulação local serve à animação; somente o anfitrião decide regras e resultado.
             updateHUD();
           } else {
             evaluateTurn();
@@ -2245,6 +2210,8 @@
         return guideMemo = { x, y, path, type, hitBall, arrivalSpeed, ideal, dx: Math.cos(a), dy: Math.sin(a) };
       }
 
+      // Acabamento visual estático: mantém a silhueta original, bocas, bicos e metais.
+      // Não altera as coordenadas nem os parâmetros das colisões.
       function applyModernTableFinish(c) {
         const image = c.getImageData(0, 0, LOGICAL_W, LOGICAL_H);
         const pixels = image.data;
@@ -2270,6 +2237,7 @@
             const dominance = g - Math.max(r,b);
             const clothMask = smooth(5,28,dominance);
             if (clothMask > 0) {
+              // Feltro de lã penteada, sem manchas fotográficas. Microfibras finas e luz difusa.
               const u = (x - 301) / 250;
               const v = (y - 179) / 130;
               const light = 7.5 - 5.5*u*u - 4.8*v*v - 2.8*v;
@@ -2277,6 +2245,7 @@
                           + .56*Math.cos(py*2.56 - px*.22)
                           + .48*Math.sin((px+py)*1.7) + noise*4.7;
               const edgeDist = Math.min(x-52.5,549.5-x,y-51.5,306.5-y);
+              // A borracha continua com o relevo e as sombras da foto, sem mudar o bico.
               const cushion = 1-smooth(-1.4,5,edgeDist);
               const originalLight = clamp((g-155)*.40,-32,28);
               const cushionLight = cushion * (originalLight-8);
@@ -2291,15 +2260,19 @@
               continue;
             }
 
+            // Verniz sobre madeira: reflexo transversal, friso de luz e veio longitudinal.
+            // Trabalha somente nas seis tábuas; o metal, as redes e as caçapas ficam intactos.
             const horizontal = (x>=51 && x<=550 && (x<=290.5 || x>=313.5)) &&
               ((y>=20.5 && y<=41) || (y>=316 && y<=337));
             const vertical = y>=52 && y<=306 &&
               ((x>=20.5 && x<=41) || (x>=560 && x<=580));
             if (!horizontal && !vertical) continue;
             const along = horizontal ? x : y;
+            // 0 = borda exterior; 1 = borda próxima do pano.
             const cross = clamp(horizontal
               ? (y<179 ? (y-21)/19.5 : (337-y)/19.5)
               : (x<300 ? (x-21)/19.5 : (580-x)/19.5), 0, 1);
+            // Preenche também os antigos nós escuros, mas mantém a borda da foto.
             const alongEdge = horizontal
               ? (x<301 ? Math.min(x-51,290.5-x) : Math.min(x-313.5,550-x))
               : Math.min(y-52,306-y);
@@ -2312,6 +2285,7 @@
             const grain = 2.5*Math.sin(cross*71 + 1.6*Math.sin(along*.047))
                         + 1.55*Math.sin(cross*119 + .85*Math.cos(along*.067))
                         + noise*2.1;
+            // Reflexo alongado e suave da camada de verniz, sem aspecto metálico.
             const reflection = longLight * (43*band(cross,.27,.17) + 44*band(cross,.16,.026));
             const base = 4*Math.sin(along*.012)+grain+bevel;
             const nr = 96 + base + reflection;
@@ -2324,6 +2298,7 @@
         }
         c.putImageData(image, 0, 0);
 
+        // Reconstitui as marcações discretas do pano sem carregar o desgaste da foto.
         c.save();
         c.scale(IMAGE_SCALE, IMAGE_SCALE);
         c.translate(-IMAGE_X, -IMAGE_Y);
@@ -2341,6 +2316,8 @@
         c.restore();
       }
 
+      // Restaura o material perto das seis caçapas antes de desenhar as bocas.
+      // A arte se apoia nas coordenadas dos segmentos físicos, sem alterá-los.
       function drawFinishedPockets(c) {
         const image=c.getImageData(0,0,LOGICAL_W,LOGICAL_H);
         const data=image.data, original=new Uint8ClampedArray(data);
@@ -2359,6 +2336,7 @@
           }
           return inside;
         };
+        // A linha de sombra segue os bicos reais, e não uma linha reta atravessando a boca.
         for(const p of POCKETS){
           const nearby=CUSHION_SEGMENTS.filter(seg=>Math.hypot(
             (seg.ax+seg.bx)/2-p.centerX,(seg.ay+seg.by)/2-p.centerY)<160 || (
@@ -2367,6 +2345,7 @@
           const middle=p.central;
           const gx=IMAGE_X+p.centerX/IMAGE_SCALE,gy=IMAGE_Y+p.centerY/IMAGE_SCALE;
           const isTop=gy<179, isLeft=gx<300;
+          // Centros da área restaurada ficam um pouco atrás da entrada física.
           const bx=middle?gx:(isLeft?43:558),by=isTop?(middle?39:43):(middle?319:315);
           const radiusX=middle?26:35, radiusY=middle?25:35;
           const x0=Math.max(0,Math.floor((bx-radiusX-IMAGE_X)*IMAGE_SCALE));
@@ -2380,6 +2359,7 @@
             const t=Math.hypot((x-bx)/radiusX,(y-by)/radiusY);
             const cover=1-smooth(.76,1,t);
             if(cover<=0)continue;
+            // Reconstitui o verniz e o feltro, modelando o relevo das borrachas.
             let dist=Infinity;
             for(const seg of nearby){
               const z=clamp((px-seg.ax)*seg.tx+(py-seg.ay)*seg.ty,0,seg.len);
@@ -2387,11 +2367,13 @@
             }
             const inside=isInside(px,py);
             const lx=isLeft?x:601-x,ly=isTop?y:358-y;
+            // Na madeira, a faixa do pano segue naturalmente o encontro das tábuas.
             const edge=middle?ly:Math.min(lx,ly);
             const cloth=(inside?1:(1-smooth(19,24,dist)))*smooth(38.7,40.4,edge);
             const u=(x-301)/250,v=(y-179)/130;
             const light=7.5-5.5*u*u-4.8*v*v-2.8*v;
             const micro=.72*Math.sin(px*2.16+py*.28)+.56*Math.cos(py*2.56-px*.22);
+            // Face superior do bico + discreta sombra na borda voltada ao jogo.
             const shade=light+micro+(inside
               ? 1.8*Math.exp(-Math.pow((dist-1.7)/2.5,2))-1.5*Math.exp(-dist*dist/2)
               : -2.5+6*Math.exp(-Math.pow((dist-12)/8,2))-3.5*Math.exp(-dist*dist/5));
@@ -2410,6 +2392,7 @@
         }
         c.putImageData(image,0,0);
 
+        // Relevo das borrachas: a aresta interna coincide com os segmentos físicos.
         c.save();
         c.globalCompositeOperation='source-atop';
         for (const points of CUSHIONS) {
@@ -2432,6 +2415,7 @@
         for(const p of POCKETS){
           c.save();c.translate(p.centerX,p.centerY);c.transform(p.tx,p.ty,p.nx,p.ny,0,0);
           const w=p.len*.5, back=p.central?27:29, front=p.central?15:13;
+          // Chapa externa de aço escovado, sem invadir a área útil do pano.
           const metal=c.createLinearGradient(-w-5,-back-9,w+5,-4);
           metal.addColorStop(0,'#555b5c');metal.addColorStop(.19,'#c4c9c7');metal.addColorStop(.38,'#edf0e9');metal.addColorStop(.57,'#929997');metal.addColorStop(.8,'#d4d7d0');metal.addColorStop(1,'#666c69');
           c.beginPath();c.moveTo(-w-5,-5);c.lineTo(-w-5,-back*.60);c.quadraticCurveTo(-w-5,-back-8,0,-back-8);c.quadraticCurveTo(w+5,-back-8,w+5,-back*.60);c.lineTo(w+5,-5);c.closePath();c.fillStyle=metal;c.fill();
@@ -2662,18 +2646,16 @@
         };
       }
 
-      let activeAimPointerId = null, aimGrabOffset = 0, touchFreeAim = false;
+      let activeAimPointerId = null, aimGrabOffset = 0;
       function aimAt(p) {
         if (isMoving || gameOver || cueBall.pocketed || turnLocked()) return;
         if (p && Math.hypot(p.x - cueBall.x, p.y - cueBall.y) > 5) {
           aimAngle = Math.atan2(cueBall.y - p.y, cueBall.x - p.x) + aimGrabOffset;
-          syncAngleControls();
         }
       }
       function clearAimPointer() {
         const id = activeAimPointerId;
         activeAimPointerId = null;
-        touchFreeAim = false;
         setAimingState(false);
         if (id !== null && canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
       }
@@ -2681,15 +2663,11 @@
         if (e.button !== 0 || isMoving || gameOver || stickDrag || activeAimPointerId !== null ||
             !startScreen.classList.contains('hidden') || turnLocked()) return;
         const p = getCanvasPoint(e);
-        const touchMode = e.pointerType !== 'mouse';
-        const nearCue = isPointNearCue(p);
-        if (!touchMode && !nearCue) return;
+        if (!isPointNearCue(p)) return;
         e.preventDefault();
         activeAimPointerId = e.pointerId;
-        touchFreeAim = touchMode && !nearCue;
-        aimGrabOffset = touchFreeAim ? 0 : aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
+        aimGrabOffset = aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
         setAimingState(true);
-        if (touchFreeAim) aimAt(p);
         canvas.setPointerCapture?.(e.pointerId);
       });
       canvas.addEventListener('pointermove', e => {
@@ -2704,30 +2682,6 @@
       canvas.addEventListener('pointercancel', releaseAimPointer);
       canvas.addEventListener('lostpointercapture', releaseAimPointer);
 
-      // Fallback para navegadores touch onde Pointer Events não disparam em arraste livre
-      canvas.addEventListener('touchstart', e => {
-        if (activeAimPointerId !== null || isMoving || gameOver || stickDrag ||
-            !startScreen.classList.contains('hidden') || turnLocked()) return;
-        const p = getCanvasPoint(e);
-        e.preventDefault();
-        activeAimPointerId = 'touch';
-        touchFreeAim = !isPointNearCue(p);
-        aimGrabOffset = touchFreeAim ? 0 : aimAngle - Math.atan2(cueBall.y - p.y, cueBall.x - p.x);
-        setAimingState(true);
-        if (touchFreeAim) aimAt(p);
-      }, { passive: false });
-      canvas.addEventListener('touchmove', e => {
-        if (activeAimPointerId !== 'touch' || !isAimingHold) return;
-        e.preventDefault();
-        aimAt(getCanvasPoint(e));
-      }, { passive: false });
-      canvas.addEventListener('touchend', () => {
-        if (activeAimPointerId === 'touch') clearAimPointer();
-      });
-      canvas.addEventListener('touchcancel', () => {
-        if (activeAimPointerId === 'touch') clearAimPointer();
-      });
-
       let heldDir = null;
       function stepDirectionalAim(dir, dtFactor = 1) {
         if (!canPrepareShot() || turnLocked()) return;
@@ -2741,7 +2695,6 @@
           const diff = Math.atan2(Math.sin(targetAngle - aimAngle), Math.cos(targetAngle - aimAngle));
           aimAngle += clamp(diff, -turnSpeed * 1.15, turnSpeed * 1.15);
         }
-        syncAngleControls();
       }
 
       function bindDirButton(btn, dir) {
@@ -2770,18 +2723,6 @@
       bindDirButton(dpadLeft, 'left');
       bindDirButton(dpadRight, 'right');
 
-      dpadCenter.addEventListener('click', e => {
-        e.preventDefault();
-        if (turnLocked()) return;
-        togglePowerOscillationAndShoot();
-      });
-
-      dpadCancelBtn.addEventListener('click', e => {
-        e.preventDefault();
-        stopPowerOscillation(true);
-        showToast('Tacada cancelada.', 1600);
-      });
-
       let stickDrag = null;
       function canPrepareShot() {
         if (getComputedStyle(document.getElementById("rotateNotice")).display !== "none") return false;
@@ -2789,7 +2730,6 @@
       }
       function updatePowerFromStick(clientY) {
         if (!stickDrag || !canPrepareShot() || !Number.isFinite(clientY)) return;
-        stopPowerOscillation(false);
         const { travel } = meterGeometry();
         const delta = clientY - stickDrag.startY;
         const pos = clamp(stickDrag.startPower * travel + delta, 0, travel);
@@ -2812,7 +2752,6 @@
       stickTrack.addEventListener('pointerdown', e => {
         if (e.button !== 0 || !canPrepareShot() || stickDrag || activeAimPointerId !== null || turnLocked()) return;
         e.preventDefault();
-        stopPowerOscillation(false);
         stickDrag = { id: e.pointerId, startY: e.clientY, startPower: shotPower };
         stickTrack.classList.add('dragging');
         stickTrack.setPointerCapture?.(e.pointerId);
@@ -2834,7 +2773,7 @@
       });
       window.addEventListener('blur', () => {
         heldDir = null;
-        stopPowerOscillation(true);
+        resetPowerControl();
         if (stickDrag || shotPower > 0) cancelStickDrag();
         clearAimPointer();
       });
@@ -2850,7 +2789,6 @@
         }
         if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) {
           e.preventDefault(); e.stopPropagation();
-          stopPowerOscillation(false);
           const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : e.key === 'PageDown' ? 10 : e.key === 'PageUp' ? -10 : 0;
           shotPower = clamp(e.key === 'Home' ? 0 : e.key === 'End' ? 100 : pct + step, 0, 100) / 100;
           syncPowerUI();
@@ -2858,9 +2796,9 @@
       });
 
       window.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && (isPowerOscillating || stickDrag || shotPower > 0)) {
+        if (e.key === 'Escape' && (stickDrag || shotPower > 0)) {
           e.preventDefault();
-          stopPowerOscillation(true);
+          resetPowerControl();
           cancelStickDrag(true);
           return;
         }
@@ -2869,15 +2807,13 @@
         if (e.code === 'Space') {
           e.preventDefault();
           if (!stickDrag && !isMoving && !gameOver) {
-            if (isPowerOscillating) togglePowerOscillationAndShoot();
-            else if (shotPower > 0) shoot();
+            if (shotPower > 0) shoot();
           }
           return;
         }
         if (!isMoving && !gameOver && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
           e.preventDefault();
           aimAngle += (e.key === 'ArrowLeft' ? -1 : 1) * 0.00036;
-          syncAngleControls();
         }
       });
 
@@ -2909,6 +2845,7 @@
         if (isMoving || gameOver || turnLocked()) return;
         anglePopover.classList.add('hidden');
         angleCueBtn.classList.remove('active');
+        angleCueBtn.setAttribute('aria-expanded','false');
         spinModal.classList.remove('hidden');
       });
       closeSpinModalBtn.addEventListener('click', () => spinModal.classList.add('hidden'));
@@ -2927,19 +2864,12 @@
         anglePopover.classList.toggle('hidden', !willOpen);
         angleCueBtn.classList.toggle('active', willOpen);
         angleCueBtn.setAttribute('aria-expanded', String(willOpen));
-        if (willOpen) syncAngleControls();
+        if (willOpen) syncElevationUI();
       });
       closeAnglePopoverBtn.addEventListener('click', () => {
         anglePopover.classList.add('hidden');
         angleCueBtn.classList.remove('active');
         angleCueBtn.setAttribute('aria-expanded', 'false');
-      });
-
-      angleSlider.addEventListener('input', () => {
-        if (isMoving || gameOver || turnLocked()) return;
-        const deg = Number(angleSlider.value);
-        aimAngle = (deg * Math.PI) / 180;
-        angleMiniLabel.textContent = `${deg}°`;
       });
 
       elevationSlider.addEventListener('input', () => {
@@ -3032,7 +2962,8 @@
       });
       function fullscreenChanged(){
         const active=!!fullscreenActive();
-        fullscreenBtn.textContent=active?'⤢':'⛶';
+        fullscreenBtn.textContent=active?'Sair da tela cheia':'Tela cheia';
+        fullscreenBtn.setAttribute('aria-pressed',String(active));
         fullscreenBtn.title=active?'Sair da tela cheia':'Tela cheia';
         fullscreenBtn.setAttribute('aria-label',fullscreenBtn.title);
         syncMobileLayout();
@@ -3057,21 +2988,6 @@
         if (heldDir && canPrepareShot()) {
           stepDirectionalAim(heldDir, stepFactor);
         }
-        if (isPowerOscillating && canPrepareShot() && !turnLocked()) {
-          const cycleSpeed = 0.0145 * stepFactor;
-          shotPower += oscDir * cycleSpeed;
-          if (shotPower >= 1) {
-            shotPower = 1;
-            oscDir = -1;
-          } else if (shotPower <= 0.01) {
-            shotPower = 0.01;
-            oscDir = 1;
-          }
-          syncPowerUI();
-        } else if (isPowerOscillating && !canPrepareShot()) {
-          stopPowerOscillation(false);
-        }
-
         while (accumulator >= PHYSICS_FRAME) {
           stepPhysics();
           if (cueStrikeAnim > 0) cueStrikeAnim = Math.max(0, cueStrikeAnim - 0.1);
