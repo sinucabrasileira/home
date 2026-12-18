@@ -1,0 +1,45 @@
+SINUCA BRASILEIRA — REPOSIÇÃO DA BRANCA
+
+Atualização incremental para quem já instalou atualizacao_quatro_tacos.zip.
+Extraia os arquivos na raiz do projeto, preservando as pastas js e css.
+Substitua os existentes; js/reposicao.js é novo. Não apague outros arquivos.
+Publique todos juntos no GitHub Pages. Ambos os jogadores online precisam
+da mesma versão (protocolo PeerJS v3).
+
+COMO FUNCIONA
+- Bolinho: na primeira tacada, mova a branca na metade esquerda da mesa,
+  até a linha imaginária entre as duas caçapas centrais.
+- Par ou Ímpar: na primeira tacada e após a branca cair na caçapa,
+  reposicione dentro do D desenhado no pano. A reposição após suicídio
+  pertence ao adversário que recebe a vez. Castigos existentes mantidos.
+- O botão Mover branca (mão) aparece no painel esquerdo somente quando
+  a reposição está autorizada e é a vez do jogador.
+- Clique na mão, clique/arraste na área permitida com mouse ou toque e
+  solte. A mira volta automaticamente. Pode repetir até disparar.
+- A área válida é destacada. A branca não pode sobrepor bolas,
+  borrachas ou caçapas. A posição é limitada pela área autorizada.
+- Suicídio no Bolinho continua encerrando a partida.
+- Reposições online são enviadas ao adversário e verificadas pelo
+  anfitrião; a posição é novamente validada no início da tacada.
+
+O raio/posição do D acompanha a marcação já existente. A posição padrão
+do Par ou Ímpar foi movida para dentro do D. O centro da branca é a
+referência da linha e da região, mantendo o raio livre das tabelas.
+
+ARQUIVOS
+index.html        Botão de mão.
+css/tacos.css     Estilos responsivos para o novo botão.
+js/reposicao.js   Geometria, validação, controles e desenho da região.
+js/main.js       Inicializa reposição e desenha área permitida.
+js/estado.js     Reinicia disponibilidade a cada partida.
+js/bolas.js      Posição inicial e reposição após suicídio.
+js/mira.js       Integra mouse/toque sem alterar a mira em modo de mão.
+js/render.js     Oculta a mira e taco durante a reposição.
+js/controles.js  Impede tacar enquanto posiciona.
+js/interface.js  Exibe ou oculta a mão conforme a vez e o estado.
+js/fisica.js     Consome autorização quando a tacada começa.
+js/multiplayer.js Sincroniza a posição e autorização entre jogadores.
+
+Testes automatizados de limites, sobreposição, abertura, suicídio,
+menus, bots e partidas online simuladas passaram. Não houve teste
+visual em navegador/celular real.
