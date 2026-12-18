@@ -13,10 +13,11 @@
     button { cursor:pointer; }
     button:focus-visible,input:focus-visible { outline:2px solid #75e8a2; outline-offset:2px; }
     .panel { border:1px solid #33443b; background:linear-gradient(145deg,#202c27,#121d19); box-shadow:0 8px 24px #0004; border-radius:12px; }
-    .game-header { width:min(100%,1280px); flex-shrink:0; display:flex; gap:8px; align-items:center; justify-content:space-between; padding:6px 12px; }
-    .player { display:flex; align-items:center; gap:8px; padding:4px 8px; border:1px solid transparent; border-radius:10px; min-width:0; flex:1; max-width:340px; }
+    .game-header { width:min(100%,1280px); flex-shrink:0; display:flex; gap:10px; align-items:center; justify-content:space-between; padding:6px 14px; }
+    .player { display:flex; align-items:center; gap:8px; padding:2px 4px; border:0; border-radius:8px; min-width:0; flex:1; max-width:340px; opacity:.78; transition:opacity .15s; }
     .player-right { text-align:right; justify-content:flex-end; }
-    .avatar-active { border-color:#49d47a; background:#224435; box-shadow:0 0 15px #36e57818; }
+    .avatar-active { opacity:1; }
+    .avatar-active strong { color:#8ef5b0; text-decoration:underline; text-underline-offset:3px; }
     .player-icon { width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#30473b;border:1px solid #506555;font-size:18px;flex-shrink:0; }
     .player strong { font-size:12px; display:block; white-space:nowrap; }
     .player-balls-bar { display:flex; flex-wrap:wrap; align-items:center; gap:3px; margin-top:3px; min-height:18px; }
@@ -297,6 +298,28 @@
       body.in-match .right-dock .angle-popover{left:auto;right:calc(100% + 5px);top:auto;bottom:0;width:180px;max-height:none;max-width:calc(100vw - 120px);padding:7px}
       body.in-match .stage{width:min(100%,calc(100cqh * 1122 / 644));margin:auto}
     }
+  
+    .left-dock { justify-content:space-between; padding:7px 5px; gap:6px; }
+    .power-stick-wrap { min-height:0; gap:3px; }
+    .graduated-chamber { min-height:0; }
+    .match-menu-btn { width:100%; padding:7px 4px; font-size:11px; font-weight:800; border-color:#4b6a59; background:#1c2d25; color:#effaf4; flex-shrink:0; }
+    .match-menu-btn:hover { border-color:#70e696; background:#253d32; }
+    #matchMenuModal,#confirmActionModal { position:fixed; inset:0; z-index:115; background:#040b08c9; display:grid; place-items:center; padding:16px; }
+    .match-menu-card { width:100%; max-width:340px; padding:20px; display:flex; flex-direction:column; gap:12px; }
+    .match-menu-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:15px; }
+    .match-menu-list { display:flex; flex-direction:column; gap:8px; }
+    .match-menu-item { width:100%; text-align:left; padding:11px 13px; border-radius:10px; border:1px solid #3b5546; background:#15231c; color:#effaf4; display:flex; flex-direction:column; gap:2px; }
+    .match-menu-item:hover { border-color:#69e393; background:#1d3027; }
+    .match-menu-item.danger { border-color:#7f373c; background:#281719; }
+    .match-menu-item.danger:hover { border-color:#f87171; background:#361c1f; }
+    .match-menu-item.warn { border-color:#7a5c28; background:#262014; }
+    .match-menu-item.warn:hover { border-color:#fbbf24; background:#342b19; }
+    .confirm-msg { margin:0; font-size:13px; color:#c8dbd0; line-height:1.45; }
+    .btn-game.danger-btn { border-color:#fca5a5; background:linear-gradient(#ef4444,#b91c1c); color:#fff; }
+    @media (pointer:coarse) and (orientation:landscape){
+      body.in-match .match-menu-btn { padding:4px 2px; font-size:9px; }
+    }
+
   </style>
 </head>
 <body>
@@ -453,21 +476,10 @@
         </div>
         <span id="powerValue" class="power-readout">0%</span>
       </div>
-
+      <button id="matchMenuBtn" class="secondary-button match-menu-btn" type="button" aria-haspopup="dialog" aria-expanded="false">Menu</button>
     </aside>
 
     <main class="game-main">
-      <div class="elegant-banner">
-        <div class="elegant-msg">
-          <span class="elegant-dot"></span>
-          <span>Mire com as setas ou arraste o taco na mesa • puxe e solte o taco de força à esquerda para tacar.</span>
-        </div>
-        <div class="top-mini-actions">
-          <button id="restartBtn" class="secondary-button" type="button">Reiniciar</button>
-          <button id="menuBtn" class="secondary-button" type="button">Modalidade</button>
-        </div>
-      </div>
-
       <div class="stage" id="stage">
         <canvas id="gameCanvas" width="1122" height="644" aria-label="Mesa de sinuca"></canvas>
         <div id="toast" class="opacity-0" role="status"></div>
@@ -529,6 +541,37 @@
       <div style="display:flex;gap:8px;width:100%;justify-content:center;">
         <button id="resetSpinBtn" class="secondary-button" type="button">Resetar</button>
         <button id="closeSpinModalBtn" class="btn-game" type="button" style="padding:8px 18px;">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="matchMenuModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="matchMenuTitle">
+    <div class="panel match-menu-card">
+      <div class="match-menu-head">
+        <strong id="matchMenuTitle">Menu da Partida</strong>
+        <button id="closeMatchMenuBtn" class="secondary-button" type="button" aria-label="Fechar menu">✕</button>
+      </div>
+      <div class="match-menu-list">
+        <button id="menuResignBtn" class="match-menu-item danger" type="button">
+          <strong>Desistir</strong>
+          <small>Encerra a partida e entrega a vitória ao adversário.</small>
+        </button>
+        <button id="menuHomeBtn" class="match-menu-item warn" type="button">
+          <strong>Home</strong>
+          <small>Volta ao menu inicial (sair da partida contará como derrota).</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmActionModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="panel match-menu-card">
+      <strong id="confirmTitle">Confirmar ação</strong>
+      <p id="confirmMessage" class="confirm-msg"></p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="secondary-button" type="button">Cancelar</button>
+        <button id="confirmProceedBtn" class="btn-game danger-btn" type="button">Confirmar</button>
       </div>
     </div>
   </div>
@@ -1608,8 +1651,9 @@
         }
 
         const botTurnLocked = turnLocked();
-        restartBtn.disabled = matchType==='online' && (!netActive || isMoving || netWaiting || netRematch);
-        modalRestartBtn.disabled = restartBtn.disabled;
+        const restartDisabled = matchType==='online' && (!netActive || isMoving || netWaiting || netRematch);
+        if (restartBtn) restartBtn.disabled = restartDisabled;
+        modalRestartBtn.disabled = restartDisabled;
         openSpinModalBtn.disabled = isMoving || gameOver || botTurnLocked;
         angleCueBtn.disabled = isMoving || gameOver || botTurnLocked;
         elevationSlider.disabled = isMoving || gameOver || botTurnLocked;
@@ -2961,8 +3005,73 @@
       botNames.forEach((name,i) => { const btn=document.createElement('button'); btn.type='button'; btn.className='bot-choice'; btn.textContent=`Nível ${i+1} — ${name}`; btn.addEventListener('click',()=>{botLevel=i+1;launchMatch('bot');}); document.getElementById('botGrid').appendChild(btn); });
       chooseLocalBtn.addEventListener('click', () => chooseModeFlow('local'));
 
-      restartBtn.addEventListener('click', requestRestart);
-      menuBtn.addEventListener('click', openModeSelection);
+      
+      const matchMenuBtn = document.getElementById('matchMenuBtn');
+      const matchMenuModal = document.getElementById('matchMenuModal');
+      const closeMatchMenuBtn = document.getElementById('closeMatchMenuBtn');
+      const menuResignBtn = document.getElementById('menuResignBtn');
+      const menuHomeBtn = document.getElementById('menuHomeBtn');
+      const confirmActionModal = document.getElementById('confirmActionModal');
+      const confirmTitle = document.getElementById('confirmTitle');
+      const confirmMessage = document.getElementById('confirmMessage');
+      const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+      const confirmProceedBtn = document.getElementById('confirmProceedBtn');
+      let pendingConfirmAction = null;
+
+      function setMatchMenuOpen(open) {
+        matchMenuModal.classList.toggle('hidden', !open);
+        matchMenuBtn.setAttribute('aria-expanded', String(open));
+      }
+      function openConfirm(title, message, action) {
+        pendingConfirmAction = action;
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = message;
+        confirmActionModal.classList.remove('hidden');
+      }
+      function closeConfirm() {
+        pendingConfirmAction = null;
+        confirmActionModal.classList.add('hidden');
+      }
+      matchMenuBtn?.addEventListener('click', () => {
+        if (!startScreen.classList.contains('hidden')) return;
+        setMatchMenuOpen(true);
+      });
+      closeMatchMenuBtn?.addEventListener('click', () => setMatchMenuOpen(false));
+      matchMenuModal?.addEventListener('click', e => { if (e.target === matchMenuModal) setMatchMenuOpen(false); });
+      confirmCancelBtn?.addEventListener('click', closeConfirm);
+      confirmActionModal?.addEventListener('click', e => { if (e.target === confirmActionModal) closeConfirm(); });
+      confirmProceedBtn?.addEventListener('click', () => {
+        const fn = pendingConfirmAction;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+      menuResignBtn?.addEventListener('click', () => {
+        setMatchMenuOpen(false);
+        const loser = (matchType === 'online' && netPlayer) ? netPlayer : currentPlayer;
+        const winner = loser === 1 ? 2 : 1;
+        openConfirm(
+          'Confirmar desistência',
+          `Tem certeza que deseja desistir? ${playerName(winner)} vencerá a partida.`,
+          () => {
+            if (matchType === 'online' && netActive) netMatchSend('leave');
+            endGame(winner, `${playerName(loser)} desistiu da partida.`, false);
+          }
+        );
+      });
+      menuHomeBtn?.addEventListener('click', () => {
+        setMatchMenuOpen(false);
+        openConfirm(
+          'Sair para o Home',
+          'Atenção: se você sair da partida agora, ela será considerada derrota.',
+          () => {
+            if (matchType === 'online' && netActive) netMatchSend('leave');
+            openModeSelection();
+          }
+        );
+      });
+
+      restartBtn?.addEventListener('click', requestRestart);
+      menuBtn?.addEventListener('click', openModeSelection);
       modalRestartBtn.addEventListener('click', requestRestart);
       modalMenuBtn.addEventListener('click', openModeSelection);
 
@@ -2985,8 +3094,7 @@
       const header = document.querySelector('.game-header');
       function syncMobileLayout(){
         document.body.classList.toggle('in-match',startScreen.classList.contains('hidden'));
-        if(mobileLayout.matches && startScreen.classList.contains('hidden')){header.appendChild(banner);}
-        else {main.prepend(banner);}
+        if(banner){ if(mobileLayout.matches && startScreen.classList.contains('hidden')) header.appendChild(banner); else main.prepend(banner); }
         requestAnimationFrame(resizeRenderCanvas);
       }
       mobileLayout.addEventListener('change',syncMobileLayout);
