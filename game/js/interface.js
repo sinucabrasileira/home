@@ -103,6 +103,9 @@ export function updateHUD() {
 
 export function endGame(winner, reason, isWinByBalls = false) {
         clearTimeout($jogo.botThinkTimer);
+        $jogo.botAimPlan=null;
+        $jogo.closeConfirm();
+        $jogo.setMatchMenuOpen(false);
         $jogo.resetPowerControl();
         $jogo.gameOver = true;
         $jogo.isMoving = false;
@@ -120,6 +123,15 @@ export function endGame(winner, reason, isWinByBalls = false) {
         $jogo.gameOverModal.classList.remove('hidden');
       }
 
+// O desistente é uma identidade explícita, nunca inferida pela vez.
+export function finishResignation(loser) {
+        if($jogo.gameOver||![1,2].includes(loser))return false;
+        const winner=3-loser;
+        for(const b of $jogo.balls){b.vx=b.vy=0;b.fall=null;}
+        $jogo.endGame(winner,`${$jogo.playerName(loser)} desistiu da partida.`,false);
+        return true;
+      }
+
 export function setMatchMenuOpen(open) {
         $jogo.matchMenuModal.classList.toggle('hidden', !open);
         $jogo.matchMenuBtn.setAttribute('aria-expanded', String(open));
@@ -127,6 +139,9 @@ export function setMatchMenuOpen(open) {
 
 export function openConfirm(title, message, action) {
         $jogo.pendingConfirmAction = action;
+        $jogo.pendingOtherConfirmAction=null;
+        $jogo.confirmProceedBtn.textContent='Confirmar';
+        $jogo.confirmOtherPlayerBtn?.classList.add('hidden');
         $jogo.confirmTitle.textContent = title;
         $jogo.confirmMessage.textContent = message;
         $jogo.confirmActionModal.classList.remove('hidden');
@@ -134,6 +149,9 @@ export function openConfirm(title, message, action) {
 
 export function closeConfirm() {
         $jogo.pendingConfirmAction = null;
+        $jogo.pendingOtherConfirmAction=null;
+        $jogo.confirmOtherPlayerBtn?.classList.add('hidden');
+        $jogo.confirmProceedBtn.textContent='Confirmar';
         $jogo.confirmActionModal.classList.add('hidden');
       }
 
@@ -166,7 +184,7 @@ export function fullscreenChanged(){
         $jogo.syncMobileLayout();
       }
 
-Object.assign($jogo, { showToast, renderBallChip, renderBallsBars, updateHUD, endGame, setMatchMenuOpen, openConfirm, closeConfirm, resizeRenderCanvas, syncMobileLayout, fullscreenChanged });
+Object.assign($jogo, { showToast, renderBallChip, renderBallsBars, updateHUD, endGame, finishResignation, setMatchMenuOpen, openConfirm, closeConfirm, resizeRenderCanvas, syncMobileLayout, fullscreenChanged });
 
 export function iniciarAvisos() {
       $jogo.toastTimer = null;
@@ -209,6 +227,18 @@ export function vincularInterfacePartida() {
       $jogo.confirmMessage = document.getElementById('confirmMessage');
       $jogo.confirmCancelBtn = document.getElementById('confirmCancelBtn');
       $jogo.confirmProceedBtn = document.getElementById('confirmProceedBtn');
+      // Compatibilidade com o index anterior (inclusive cache do GitHub
+      // Pages): não dependa de uma alteração simultânea do HTML.
+      $jogo.confirmOtherPlayerBtn = document.getElementById('confirmOtherPlayerBtn');
+      if(!$jogo.confirmOtherPlayerBtn && $jogo.confirmProceedBtn?.parentElement){
+        const button=document.createElement('button');
+        button.id='confirmOtherPlayerBtn';
+        button.type='button';
+        button.className='btn-game danger-btn hidden';
+        button.textContent='Jogador 2';
+        $jogo.confirmProceedBtn.parentElement.appendChild(button);
+        $jogo.confirmOtherPlayerBtn=button;
+      }
       $jogo.pendingConfirmAction = null;
       $jogo.matchMenuBtn?.addEventListener('click', () => {
         if (!$jogo.startScreen.classList.contains('hidden')) return;
@@ -223,18 +253,48 @@ export function vincularInterfacePartida() {
         $jogo.closeConfirm();
         if (typeof fn === 'function') fn();
       });
+      $jogo.confirmOtherPlayerBtn?.addEventListener('click',()=>{
+        const fn=$jogo.pendingOtherConfirmAction;
+        $jogo.closeConfirm();
+        if(typeof fn==='function')fn();
+      });
       $jogo.menuResignBtn?.addEventListener('click', () => {
         $jogo.setMatchMenuOpen(false);
-        const loser = ($jogo.matchType === 'online' && $jogo.netPlayer) ? $jogo.netPlayer : $jogo.currentPlayer;
-        const winner = loser === 1 ? 2 : 1;
-        $jogo.openConfirm(
-          'Confirmar desistência',
-          `Tem certeza que deseja desistir? ${$jogo.playerName(winner)} vencerá a partida.`,
-          () => {
-            if ($jogo.matchType === 'online' && $jogo.netActive) $jogo.netMatchSend('leave');
-            $jogo.endGame(winner, `${$jogo.playerName(loser)} desistiu da partida.`, false);
+        if($jogo.gameOver||!$jogo.startScreen.classList.contains('hidden'))return;
+        const type=$jogo.matchType,match=$jogo.netMatch,balls=$jogo.balls;
+        const confirmResign=loser=>{
+          // Um resultado normal ou uma nova partida pode ocorrer enquanto
+          // a confirmação está aberta. Nunca sobrescreva esse resultado.
+          if($jogo.gameOver||$jogo.matchType!==type||!$jogo.startScreen.classList.contains('hidden'))return;
+          if(type==='online'){
+            if(!$jogo.netActive||$jogo.netMatch!==match||$jogo.netPlayer!==loser)return;
+            $jogo.resignOnline();
+          }else if($jogo.balls===balls){
+            $jogo.finishResignation(loser);
           }
-        );
+        };
+        if(type==='local'){
+          $jogo.openConfirm('Confirmar desistência','Qual jogador está desistindo? O outro vencerá a partida.',()=>confirmResign(1));
+          $jogo.confirmProceedBtn.textContent=$jogo.playerName(1);
+          if($jogo.confirmOtherPlayerBtn){
+            $jogo.confirmOtherPlayerBtn.textContent=$jogo.playerName(2);
+            $jogo.pendingOtherConfirmAction=()=>confirmResign(2);
+            $jogo.confirmOtherPlayerBtn.classList.remove('hidden');
+          }else{
+            // Se o DOM foi personalizado, não trave a partida: use uma
+            // confirmação explícita da identidade pelo diálogo nativo.
+            $jogo.closeConfirm();
+            const choice=window.prompt('Qual jogador está desistindo? Digite 1 ou 2.');
+            if(choice==='1'||choice==='2')confirmResign(Number(choice));
+          }
+        }else{
+          // Contra bot o usuário é sempre J1; online é o dono da conexão.
+          const loser=type==='bot'?1:$jogo.netPlayer;
+          if(![1,2].includes(loser))return;
+          $jogo.openConfirm('Confirmar desistência',
+            `Tem certeza que deseja desistir? ${$jogo.playerName(3-loser)} vencerá a partida.`,
+            ()=>confirmResign(loser));
+        }
       });
       $jogo.menuHomeBtn?.addEventListener('click', () => {
         $jogo.setMatchMenuOpen(false);
