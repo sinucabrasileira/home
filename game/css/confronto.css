@@ -33,3 +33,47 @@
 
 /* A introdução é visível antes de exigir a rotação para jogar. */
 body.confronto-em-curso #rotateNotice{display:none!important}
+
+/* A confirmação compartilha o mesmo card no sorteio e no convite por código. */
+#confrontoScreen[data-phase="confirm"] .confronto-shell{display:none}
+#confrontoScreen[data-preview="true"] .confronto-terms{display:none}
+.challenge-confirm-panel{width:min(440px,100%);margin:auto;padding:20px 22px;border-radius:22px;border:1px solid #3d604a;background:#14241b;box-shadow:0 18px 60px #0007;text-align:center}
+.challenge-confirm-title{font-size:23px;margin:0 0 16px;color:#eef9f0;letter-spacing:-.035em}
+.challenge-confirm-card{display:grid;justify-items:center;gap:12px;width:100%;min-width:0;text-align:center;padding:18px;border:1px solid #3b5847;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#284632,#122018 67%)}
+.challenge-confirm-avatar{width:clamp(88px,18vw,132px);aspect-ratio:1;overflow:hidden;display:grid;place-items:center;border-radius:50%;border:2px solid #80c795;background:#284932;color:#a7e8bb;font-size:42px;font-weight:850;box-shadow:0 6px 24px #0006}
+.challenge-confirm-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.challenge-confirm-name{font-size:24px!important;line-height:1.15;letter-spacing:-.035em;margin:0!important;overflow-wrap:anywhere;color:#eff9f1}
+.challenge-confirm-facts{width:100%;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);border:1px solid #3b5546;border-radius:10px;background:#0e1b14}
+.challenge-confirm-field{display:grid;align-content:center;gap:5px;min-width:0;padding:10px 6px}
+.challenge-confirm-field+ .challenge-confirm-field{border-left:1px solid #3b5546}
+.challenge-confirm-field small{font-size:11px;color:#aac0b1}
+.challenge-confirm-field strong{font-size:17px!important;line-height:1.2;overflow-wrap:anywhere;color:#edf8ef}
+.challenge-confirm-details{margin:0;color:#b8ccbe;font-size:12px;line-height:1.4}
+.challenge-confirm-prize{width:100%;min-width:0;display:grid;gap:4px;justify-items:center;padding:12px 8px;border-radius:12px;border:1px solid #947846;background:linear-gradient(145deg,#43391f,#22291b);color:#f6d78b}
+.challenge-confirm-prize small,.challenge-confirm-prize span{font-size:12px;color:#e4cf9c}
+.challenge-confirm-prize strong{font-size:clamp(30px,7vw,44px)!important;line-height:1.1;letter-spacing:-.035em;font-weight:900;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:#f6d78b}
+.challenge-confirm-status{font-size:12px;color:#b2cbbb;margin:12px 0}
+.challenge-confirm-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.challenge-confirm-actions button{padding:10px 8px;font-size:13px}
+#peerOfferText .challenge-confirm-card{max-width:430px;margin:auto}
+#peerOffer .ws-row{justify-content:center}
+@media(orientation:landscape) and (max-height:540px){
+  .challenge-confirm-panel{padding:10px 14px;max-width:470px;border-radius:14px}
+  .challenge-confirm-title{font-size:18px;margin:0 0 7px}
+  .challenge-confirm-card{padding:9px 14px;gap:7px}
+  .challenge-confirm-avatar{width:clamp(44px,16dvh,75px);font-size:26px}
+  .challenge-confirm-name{font-size:18px!important}
+  .challenge-confirm-field{padding:5px}
+  .challenge-confirm-field strong{font-size:14px!important}
+  .challenge-confirm-details{font-size:10px}
+  .challenge-confirm-prize{padding:5px;gap:1px}
+  .challenge-confirm-prize strong{font-size:27px!important}
+  .challenge-confirm-prize small,.challenge-confirm-prize span{font-size:10px}
+  .challenge-confirm-status{margin:7px 0}
+  .challenge-confirm-actions button{padding:7px}
+}
+/* Mantém o convite online compacto e centralizado. */
+#peerOffer>strong{text-align:center}
+#peerOfferWallet{text-align:center}
+#peerOffer .ws-row{display:grid;grid-template-columns:1.5fr 1fr;max-width:430px;width:100%;margin:auto}
+#peerOffer .ws-row button{padding:10px 8px}
