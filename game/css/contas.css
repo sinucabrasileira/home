@@ -20,3 +20,19 @@
 .online-stake-box{margin:0 auto 14px;max-width:390px;display:grid;grid-template-columns:1fr minmax(90px,120px);align-items:center;gap:8px;padding:12px 14px;background:#172a20;border:1px solid #44634d;border-radius:10px;text-align:left}
 .online-stake-box label{font-size:13px;font-weight:700;color:#cde4d3}.online-stake-box input{min-width:0;width:100%;font-size:16px;text-align:center;font-variant-numeric:tabular-nums;color:#f5d58d}.online-stake-box small{grid-column:1/-1;font-size:11px;line-height:1.35;color:#c7d9cb}.online-stake-box small.stake-error,#peerOfferWallet.stake-error{color:#ffb3a6}.online-stake-box input[aria-invalid="true"]{border-color:#e59886}
 .match-type-grid .mode-card:disabled{opacity:.48;cursor:not-allowed;transform:none}
+
+/* Condições do desafio recebido: rótulos separados, valores legíveis. */
+#peerOffer .challenge-details{display:grid;gap:0;margin:0;padding:0;border:1px solid #344d40;border-radius:10px;overflow:hidden;background:#111f18}
+#peerOffer .challenge-detail{display:grid;grid-template-columns:minmax(105px, .9fr) minmax(0, 1.25fr);align-items:center;gap:8px 14px;padding:10px 12px;border-bottom:1px solid #30443a}
+#peerOffer .challenge-detail:last-child{border-bottom:0}
+#peerOffer .challenge-detail dt{font-size:12px;line-height:1.3;color:#a8c0b0;font-weight:600;margin:0}
+#peerOffer .challenge-detail dd{font-size:14px;line-height:1.3;color:#edf6ef;font-weight:750;text-align:right;margin:0;overflow-wrap:anywhere}
+#peerOffer .challenge-player dd{font-size:16px;color:#aaf3bf}
+#peerOffer .challenge-entry{background:#273023}
+#peerOffer .challenge-entry dd{color:#f4d58a}
+#peerOffer .challenge-prize{background:#233c2b}
+#peerOffer .challenge-prize dt,#peerOffer .challenge-prize dd{color:#aaf3bf}
+#peerOffer .challenge-prize dd{font-size:17px}
+#peerOfferWallet{padding:0 2px;font-size:12px;line-height:1.4;color:#c7d9cb}
+#peerOfferWallet.stake-error{color:#ffb3a6}
+@media(max-width:500px){#peerOffer .challenge-detail{padding:8px;gap:6px;grid-template-columns:minmax(90px,.9fr) minmax(0,1.25fr)}#peerOffer .challenge-detail dt{font-size:11px}#peerOffer .challenge-detail dd{font-size:13px}}
