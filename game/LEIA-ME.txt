@@ -1,0 +1,309 @@
+SINUCA BRASILEIRA — PROJETO MODULAR
+==================================
+
+Versão reorganizada a partir do último index(7).html fornecido.
+O jogo continua em HTML, CSS, JavaScript puro e Canvas 2D. Não é necessário
+instalar bibliotecas, compilar o projeto ou contratar um servidor próprio.
+O PeerJS continua sendo carregado de um CDN, como no arquivo de origem.
+
+1. COMO PUBLICAR NO GITHUB PAGES
+------------------------------
+1) Extraia todos os arquivos deste ZIP.
+2) No repositório do jogo, coloque o index.html na raiz de publicação, ao
+   lado das pastas css, js e assets. Não mova ou renomeie essas pastas.
+3) Envie todos os arquivos e faça o commit. A publicação deve apontar para
+   a pasta que contém o index.html.
+4) Abra o endereço HTTPS do seu GitHub Pages.
+5) Se houver uma versão antiga em cache, recarregue a página.
+
+O index.html agora carrega js/main.js com type="module". Abrir o arquivo
+diretamente com duplo clique (file://) pode impedir o carregamento de
+módulos por regras de segurança do navegador.
+
+Para testar no computador, abra um terminal na pasta extraída e execute,
+se tiver Python instalado:
+
+    python -m http.server 8000
+
+Então acesse http://localhost:8000 no navegador. Para testar de outro
+dispositivo, dê preferência ao GitHub Pages via HTTPS.
+
+2. ESTRUTURA E EXPLICAÇÃO DE CADA ARQUIVO
+---------------------------------------
+
+index.html
+  Estrutura do site. Contém os menus, placar, Canvas, painéis laterais,
+  botões e caixas de diálogo, mas não concentra mais o código do jogo.
+  Carrega os arquivos CSS na ordem original e o módulo js/main.js.
+
+package.json
+  Declara type=module para ferramentas JavaScript/Node que analisam os
+  arquivos. Não possui dependências nem exige npm install. O navegador
+  não necessita desse arquivo para rodar o jogo.
+
+LEIA-ME.txt
+  Este guia, com instruções de instalação, organização e manutenção.
+
+PASTA css/
+~~~~~~~~~~
+base.css
+  Cores gerais, fontes, tamanho da página, estrutura do placar, jogadores
+  e espaço de trabalho.
+
+controles-base.css
+  Estilos fundamentais do taco de força, bola de efeito, botão de
+  elevação, direcional e janela de inclinação.
+
+style.css
+  Layout principal da mesa, Canvas, mensagens, botões gerais e classes de
+  visibilidade.
+
+efeito.css
+  Janela de seleção do efeito e desenho da bola branca ampliada.
+
+menu.css
+  Estilo do menu inicial, cartões de modalidade, caixas de desafios,
+  navegação e janela de fim de partida.
+
+mobile-base.css
+  Primeira camada de ajustes para telas menores, incluindo perfil,
+  cartões dos bots, rotação obrigatória e layout horizontal. Algumas
+  regras gerais de perfil/bots estão aqui para preservar a ordem original.
+
+controles.css
+  Aparência final dos painéis laterais, títulos, tela cheia e as quatro
+  setas uniformes de mira. Contém também a largura dos painéis no desktop.
+
+mobile.css
+  Ajustes finais dos painéis e da mesa para celulares na horizontal:
+  dimensões, espaçamento, ícones, texto, botões e janela de elevação.
+
+menu-partida.css
+  Menu durante a partida, opções de desistir/voltar ao Home, diálogos de
+  confirmação e ajuste final do botão de menu no mobile.
+
+IMPORTANTE: a divisão do CSS acompanha a ordem de cascata da versão
+original. Os arquivos-base vêm antes dos ajustes finais. Não altere a
+ordem dos links no index.html sem verificar se isso muda a aparência.
+
+PASTA js/
+~~~~~~~~~
+main.js
+  Ponto de entrada. Importa os módulos, inicializa as funções e o
+  contexto na ordem correta e executa o loop de animação e física.
+  É o único arquivo JavaScript próprio carregado diretamente pelo HTML.
+
+config.js
+  Dimensões lógicas do jogo, raio das bolas, constantes de atrito,
+  velocidades, potência, curva e funções matemáticas auxiliares.
+
+estado.js
+  Exporta o contexto compartilhado "jogo" (referenciado como $jogo pelos
+  outros módulos). Também controla abertura, turno, grupos, bolas,
+  preparação e reinicialização da partida. É a fonte de verdade do jogo.
+
+mesa.js
+  Geometria dos limites e segmentos das tabelas, bicos e entradas das
+  caçapas. Define as dificuldades mole, média e dura.
+  Para mudar abertura das caçapas, procure setTableDifficulty.
+
+bolas.js
+  Cores, criação e reposição da bola branca. A montagem inicial do
+  conjunto de bolas e sorteio estão na função initGame em estado.js.
+
+fisica.js
+  Motor de simulação: disparo, velocidade, atrito, trajetória curva,
+  colisões entre bolas, choque nas tabelas, entrada e queda nas caçapas.
+  Funções importantes: shoot, stepPhysics, resolveSegmentCollision,
+  pocketAtPosition, commitPocket e nextRollSpeed.
+
+render.js
+  Desenho da mesa e das bolas em Canvas, textura, verniz, acabamento
+  das caçapas, taco e desenho da linha de mira. Carrega assets/mesa.webp.
+  Para mudar apenas a aparência da mesa, procure applyModernTableFinish,
+  drawFinishedPockets e buildTableLayer. A geometria física fica em mesa.js.
+
+mira.js
+  Cálculo dos raios de mira, previsão de trajetória, contato com bolas
+  e tabelas, e mira pelo arraste do taco na mesa.
+  Funções importantes: getAimGuide, castAimRay, traceTable e aimAt.
+
+controles.js
+  Controla o medidor de força, puxar e soltar, cancelamento, efeito,
+  elevação, as quatro setas de precisão, mouse, toque e teclado.
+  O desenho do taco é compartilhado com render.js.
+
+interface.js
+  Placar, nomes em jogo, barras de bolas, avisos, resultados, controles
+  de menu durante a partida, caixas de confirmação, redimensionamento
+  e comportamento do botão de tela cheia.
+
+menu.js
+  Perfil do jogador, menu inicial, escolha online/bot/local, criação
+  ou entrada em desafio, modalidade e dificuldade. Coordena o início
+  da partida e as opções do menu.
+
+bot.js
+  Nomes dos 10 adversários, níveis de dificuldade e cálculo da próxima
+  jogada. A função scheduleBotMoveIfNeeded escolhe e executa a tacada.
+
+multiplayer.js
+  Integração PeerJS/WebRTC. Gera códigos de seis caracteres, cria e
+  consulta desafios, aceita/recusa, controla a conexão, transmite
+  tacadas, sincroniza resultados, reinicia e trata desconexões.
+  O anfitrião continua sendo responsável pelo estado autoritativo.
+  O motor de física chama este módulo para enviar e receber eventos.
+
+audio.js
+  Sons de tacada, colisões, caçapas e resultados através da Web Audio API.
+  Não depende de arquivos de áudio externos.
+
+PASTA js/regras/
+~~~~~~~~~~~~~~~~
+partida.js
+  Encaminha a avaliação do turno para a modalidade em andamento.
+  É o lugar para adicionar a ligação com uma nova modalidade.
+
+bolinho.js
+  Regras de avaliação de turno do Bolinho: primeira bola, branca,
+  continuidade da vez, última bola e resultado.
+
+par-impar.js
+  Regras do Par ou Ímpar: definição de grupos, mesa aberta, castigos,
+  faltas, bolas restantes, bola 1 e vitória.
+
+PASTA assets/
+~~~~~~~~~~~~~
+mesa.webp
+  Mesma imagem de referência de 600 x 360 pixels que antes estava
+  embutida no HTML em Base64. O acabamento dinâmico continua sendo
+  aplicado por render.js. Mudar as dimensões da imagem pode exigir
+  recalibrar a geometria em config.js e mesa.js.
+
+3. COMO FAZER FUTURAS ALTERAÇÕES
+--------------------------------
+Acabamento da madeira e do pano ........... js/render.js
+Tamanho dos bicos e caçapas ................ js/mesa.js
+Força, velocidade e atrito ................ js/config.js e js/fisica.js
+Precisão das setas ........................ js/controles.js
+Linha e previsão da mira .................. js/mira.js
+Controles e rótulos visuais ................ css/controles.css
+Tela do celular ........................... css/mobile.css
+Tela cheia ................................ js/interface.js
+Regras de Par ou Ímpar ..................... js/regras/par-impar.js
+Regras do Bolinho ......................... js/regras/bolinho.js
+Dificuldade dos bots ....................... js/bot.js
+Conexão e desafios online .................. js/multiplayer.js
+Menu inicial .............................. js/menu.js e css/menu.css
+
+O projeto utiliza módulos ES nativos (import/export). Para manter o
+comportamento exato do código monolítico, os módulos compartilham um
+único objeto "jogo" de estado.js. Assim, $jogo.balls, $jogo.currentPlayer,
+$jogo.aimAngle etc. sempre se referem ao estado atual, inclusive quando
+uma partida online recebe uma atualização.
+
+As funções iniciar... são chamadas por main.js em ordem deliberada.
+Não mova ou elimine chamadas de inicialização sem entender a
+dependência. Exemplo: a geometria precisa das constantes e as rotinas
+de interface precisam dos elementos HTML. Ao criar funcionalidade
+nova, procure mantê-la no módulo correspondente.
+
+4. VALIDAÇÃO E LIMITAÇÕES
+-------------------------
+- Sintaxe JS validada e os módulos foram carregados em ambientes de
+  teste com dois jogadores simulados.
+- Testes de convite, recusa, aceite, sorteio, turnos, tacadas, revanche,
+  desconexão, menu inicial, jogo local, bots (inicialização), elevação,
+  efeito, setas, força e rótulos de tela cheia passaram.
+- Comparação com o HTML original: trajetórias e estados comparados
+  passo a passo usando a mesma sequência aleatória para tacadas de
+  teste nas duas modalidades e nas três dificuldades; resultados
+  idênticos nesses cenários.
+- A marcação HTML do jogo, a imagem WebP e o CSS (incluindo ordem da
+  cascata) foram preservados.
+- Não foi feito teste em dois dispositivos reais pela internet, nem
+  conferência visual em um iPhone real. O funcionamento de tela cheia
+  depende do navegador. A limitação de tela cheia do iPhone não foi
+  alterada nesta modularização.
+- O PeerJS utiliza sinalização externa e WebRTC. O modo online depende
+  de conectividade e redes compatíveis; esta versão é recreativa, não
+  utiliza servidor autoritativo independente ou proteção contra fraude.
+
+
+5. CONTAS, CARTEIRAS E NEGAS
+---------------------------
+Esta versão acrescenta:
+- js/contas.js: cadastro, login, logout, senha com salt e PBKDF2,
+  armazenamento local por usuário, histórico (últimos 200 lançamentos;
+  30 exibidos), saldo e resgate periódico. INITIAL=500, CLAIM=200,
+  INTERVAL=15*60*1000 e CLAIM_LIMIT=10. Resgate somente com saldo
+  inferior a 10 e após 15 minutos do cadastro ou último resgate.
+- css/contas.css: tela de autenticação, carteira, perfil e placar.
+- js/creditos.js: integração da carteira com os bots e liquidação
+  da nega inteira. Entrada por nível: 10, 20, ... 100. Se vencer,
+  o prêmio total é duas vezes a entrada, lucro líquido igual à entrada.
+  Desistir/abandonar/recarregar durante uma nega perde a entrada.
+- js/series.js: alvo de 1, 3, 5, 7 ou 15 vitórias e placar.
+  Saídas alternadas entre jogadores nas partidas seguintes.
+- js/menu.js e index.html: escolha da nega antes da mesa, conta
+  e carteira no menu inicial.
+- js/interface.js e js/multiplayer.js: resultado por partida e resultado
+  da nega, placar, continuação, convite online com alvo e sincronização.
+  Local continua sem movimentar créditos. Online permite fichas
+  fictícias com valor definido pelo anfitrião (ver seção 7).
+
+INSTALAÇÃO:
+Substitua os arquivos do projeto de uma só vez, mantendo as pastas.
+Abra pelo GitHub Pages (HTTPS) ou por um servidor HTTP local, por
+exemplo: python -m http.server 8000 e acesse http://localhost:8000.
+Não abra diretamente por file://: módulos ES e criptografia podem falhar.
+No GitHub Pages, após atualização, Ctrl+F5; ambos os jogadores online
+devem atualizar, já que o protocolo PeerJS agora tem uma nova versão.
+
+DADOS:
+Cada conta NOVA começa com 500 créditos, inclusive a primeira. O saldo
+anterior, que era uma carteira sem conta, não é transferido automaticamente.
+Os dados ficam no localStorage da origem e navegador; a sessão no
+sessionStorage. Apagar dados do navegador apaga as contas. A senha não
+é gravada em texto puro. Mesmo assim, isto é só um protótipo local:
+saldo, relógio, resultados e dados podem ser alterados pelo usuário.
+Não use para dinheiro real ou autenticação de produção. Não há
+sincronização de contas entre dispositivos nem recuperação de senha.
+As negas online são recreativas e não são recuperadas ao desconectar.
+
+6. PLACAR VISUAL
+----------------
+- css/placar.css: placar de confronto responsivo, nomes e avatares
+  voltados para o centro, vitórias, bolas, modalidade e valor da nega.
+- index.html: nova estrutura do cabeçalho, preservando os IDs do jogo.
+- js/interface.js: atualização dos dois números do placar, grupos
+  Pares/Ímpares e destaque do turno/vencedor a partir do estado existente.
+- js/menu.js: nome dos jogadores sem sufixo de nível.
+- js/estado.js: texto compacto da modalidade/mesa.
+- js/creditos.js: valor da nega no cabeçalho; o saldo permanece na
+  carteira e nos resultados, sem alterar a lógica de créditos.
+Para atualizar esta versão, substitua o projeto completo pelo conteúdo
+do ZIP. As chaves de contas e sessão foram preservadas.
+
+
+7. APOSTAS ONLINE EM FICHAS FICTÍCIAS
+------------------------------------
+- Criar desafio > modalidade > formato da nega > fichas por jogador > mesa.
+- 0 = jogo gratuito. Valores apostados: números inteiros a partir de 10,
+  limitados ao saldo do jogador. Ambos devem ter saldo suficiente.
+- O convite exibe a entrada por jogador e o prêmio total (duas entradas).
+- As fichas são reservadas no aceite/início da nega, não em cada partida.
+- O vencedor recebe o dobro da entrada ao final; quem perde, perde a entrada.
+- A revanche inicia uma nova nega e exige nova reserva de ambas as entradas.
+- Recusa, saldo insuficiente, cancelamento antes de iniciar e desconexão
+  sem resultado confirmado devolvem a entrada reservada neste navegador.
+- Desistência explícita ou saída voluntária pelo menu durante uma nega
+  perde a entrada; o oponente recebe o prêmio ao receber o resultado/aviso.
+- A conta recupera uma entrada online sem resultado confirmado ao entrar
+  novamente (ex.: fechar/recarregar a página). As entradas dos bots
+  continuam seguindo as regras anteriores.
+- Protocolo PeerJS v5: os dois jogadores precisam atualizar o jogo.
+- Implementação recreativa: carteiras locais independentes, sem banco
+  de dados, sem servidor autoritativo e sem garantia contra fraude.
+  A perda da conexão/recarregamento pode gerar resultados diferentes
+  entre os navegadores; não use com dinheiro real, compra ou saque.
