@@ -1,0 +1,129 @@
+// Contas locais de demonstração. Não são autenticação para produção.
+import { jogo } from './estado.js';
+const KEY='sinucaContasV1', SESSION='sinucaSessaoV1';
+export const INITIAL=500, CLAIM=200, INTERVAL=15*60*1000, CLAIM_LIMIT=10;
+let currentId=null, ready=false, registering=false, rendered='';
+const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('pt-BR');
+function load(){const raw=localStorage.getItem(KEY);return raw?JSON.parse(raw):{accounts:{}};}
+function save(db){localStorage.setItem(KEY,JSON.stringify(db));}
+export function account(id=currentId){if(!id)return null;try{const db=load();return Object.hasOwn(db.accounts,id)?db.accounts[id]:null;}catch{return null;}}
+export function accountRequired(){return ready;}
+export function changeAccount(fn,id=currentId){
+  if(!id)return null;
+  const db=load(), a=Object.hasOwn(db.accounts,id)?db.accounts[id]:null;if(!a)return null;
+  if(fn(a)===false)return null;
+  save(db);return a;
+}
+export function record(a,title,delta){a.history.unshift({title,delta,balance:a.balance,at:Date.now()});a.history=a.history.slice(0,200);}
+export function closePending(a, title='Partida abandonada'){
+  if(!a.pending)return;
+  a.losses++;a.lost+=a.pending.stake;record(a,title+' (entrada de '+a.pending.stake+')',0);a.pending=null;
+}
+const username=v=>v.trim().toLowerCase();
+const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+async function hash(password,salt){
+  if(!globalThis.crypto?.subtle)throw Error('Abra o jogo via GitHub Pages (HTTPS) ou localhost.');
+  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:120000,hash:'SHA-256'},key,256));
+}
+function activate(id){
+  changeAccount(a=>closePending(a),id);
+  sessionStorage.setItem(SESSION,id);currentId=id;
+  const a=account();if(!a)throw Error('Conta não encontrada.');
+  if(jogo.profileName)jogo.profileName.value=a.name;
+  $('authScreen')?.classList.add('hidden');
+  $('startScreen')?.removeAttribute?.('inert');
+  jogo.syncCreditUI?.();renderAccount();
+  return a;
+}
+export async function registerAccount(name,user,password){
+  name=name.trim();user=username(user);
+  if(!name||name.length>24)throw Error('Informe um nome de até 24 caracteres.');
+  if(!/^[a-z0-9_.-]{3,24}$/.test(user))throw Error('Usuário: 3 a 24 letras, números, ponto, hífen ou _.');
+  if(password.length<6||password.length>128)throw Error('A senha deve ter de 6 a 128 caracteres.');
+  const salt=hex(crypto.getRandomValues(new Uint8Array(16))),digest=await hash(password,salt),db=load();
+  if(Object.hasOwn(db.accounts,user))throw Error('Este usuário já existe neste navegador.');
+  const balance=INITIAL;
+  Object.defineProperty(db.accounts,user,{value:{id:user,name,salt,digest,balance,lastClaimAt:Date.now(),wins:0,losses:0,won:0,lost:0,pending:null,history:[]},enumerable:true,writable:true,configurable:true});
+  record(db.accounts[user],'Créditos iniciais',balance);save(db);return activate(user);
+}
+export async function loginAccount(user,password){
+  const id=username(user),a=Object.hasOwn(load().accounts,id)?account(id):null;
+  if(!a||await hash(password,a.salt)!==a.digest)throw Error('Usuário ou senha incorretos.');
+  return activate(id);
+}
+export function claimCredit(){
+  const a=changeAccount(a=>{
+    // Revalida o saldo persistido no momento do resgate, além de bloquear o botão.
+    if(a.balance>=CLAIM_LIMIT)return false;
+    const now=Date.now();if(a.lastClaimAt&&now-a.lastClaimAt<INTERVAL)return false;
+    a.lastClaimAt=now;const amount=Math.min(CLAIM,Number.MAX_SAFE_INTEGER-a.balance);a.balance+=amount;record(a,'Resgate gratuito',amount);
+  });
+  jogo.syncCreditUI?.();renderAccount();return a;
+}
+export function logout(){
+  if(currentId)jogo.openModeSelection?.();
+  sessionStorage.removeItem(SESSION);currentId=null;
+  if(jogo.profileName)jogo.profileName.value='';
+  $('authPassword').value='';$('authConfirm').value='';$('authMessage').textContent='';
+  switchForm(false);$('authScreen').classList.remove('hidden');$('startScreen')?.setAttribute('inert','');
+  jogo.syncCreditUI?.();
+}
+function countdown(a){
+  if(!a)return;
+  const remaining=a.lastClaimAt?Math.max(0,INTERVAL-(Date.now()-a.lastClaimAt)):0;
+  const s=Math.ceil(remaining/1000), time=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  const lowBalance=a.balance<CLAIM_LIMIT;
+  $('claimButton').disabled=!lowBalance||remaining>0;
+  $('claimButton').textContent=!lowBalance?'Resgatar +'+fmt(CLAIM):remaining?'Resgatar em '+time:'Resgatar +'+fmt(CLAIM);
+  $('claimStatus').textContent=!lowBalance?'Disponível com saldo abaixo de '+CLAIM_LIMIT:remaining?'Próximo resgate gratuito':'Créditos gratuitos disponíveis';
+}
+export function renderAccount(){
+  if(!ready)return;
+  const a=account();if(!a)return;
+  $('accountName').textContent=a.name;$('accountUser').textContent='@'+a.id;$('accountAvatar').textContent=a.name.slice(0,2).toUpperCase();
+  $('accountWins').textContent=fmt(a.wins);$('accountLosses').textContent=fmt(a.losses);$('accountGains').textContent='+'+fmt(a.won);
+  $('accountLost').textContent='−'+fmt(a.lost);countdown(a);
+  const signature=JSON.stringify([a.id,a.history]);if(signature===rendered)return;rendered=signature;
+  const list=$('accountHistory');list.textContent='';
+  // Entradas debitadas e prêmios creditados: o extrato soma as movimentações reais.
+  for(const item of a.history.slice(0,30)){
+    const row=document.createElement('li'),desc=document.createElement('div'),title=document.createElement('strong'),date=document.createElement('small'),amount=document.createElement('span');
+    title.textContent=item.title;date.textContent=new Date(item.at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · Saldo '+fmt(item.balance);
+    amount.textContent=(item.delta>0?'+':'')+fmt(item.delta);amount.className=item.delta<0?'negative':'positive';
+    desc.appendChild(title);desc.appendChild(date);row.appendChild(desc);row.appendChild(amount);list.appendChild(row);
+  }
+}
+function switchForm(value){
+  registering=value;
+  $('authNameRow').classList.toggle('hidden',!value);$('authConfirmRow').classList.toggle('hidden',!value);
+  $('authName').required=value;$('authConfirm').required=value;
+  $('authLoginTab').setAttribute('aria-selected',String(!value));$('authRegisterTab').setAttribute('aria-selected',String(value));
+  $('authTitle').textContent=value?'Crie sua conta':'Entre para jogar';
+  $('authSubmit').textContent=value?'Criar conta':'Entrar';
+  $('authPassword').setAttribute('autocomplete',value?'new-password':'current-password');
+  $('authMessage').textContent='';
+}
+export function iniciarContas(){
+  if(!$('authScreen'))return;
+  ready=true;jogo.syncAccountUI=renderAccount;
+  $('authLoginTab').addEventListener('click',()=>switchForm(false));
+  $('authRegisterTab').addEventListener('click',()=>switchForm(true));
+  $('authForm').addEventListener('submit',async e=>{
+    e.preventDefault();const submit=$('authSubmit');if(submit.disabled)return;
+    const create=registering;submit.disabled=true;$('authMessage').textContent='Aguarde…';
+    try{
+      const pwd=$('authPassword').value;if(create&&pwd!==$('authConfirm').value)throw Error('As senhas não coincidem.');
+      if(create)await registerAccount($('authName').value,$('authUser').value,pwd);else await loginAccount($('authUser').value,pwd);
+      $('authPassword').value='';$('authConfirm').value='';$('authMessage').textContent='';
+    }catch(e){$('authMessage').textContent=e.message||'Não foi possível acessar o armazenamento.';}finally{submit.disabled=false;}
+  });
+  $('claimButton').addEventListener('click',()=>{
+    try{claimCredit();}catch(e){$('claimStatus').textContent='Não foi possível salvar o resgate.';}
+  });
+  $('accountLogout').addEventListener('click',()=>{try{logout();}catch(e){$('claimStatus').textContent='Não foi possível sair. Verifique o armazenamento.';}});
+  switchForm(false);
+  try{const id=sessionStorage.getItem(SESSION);if(id&&account(id))activate(id);else $('startScreen').setAttribute('inert','');}
+  catch(e){$('authMessage').textContent='Não foi possível acessar os dados locais. Verifique o armazenamento do navegador.';}
+  if(typeof setInterval==='function')setInterval(()=>{if(currentId)countdown(account());},1000);
+}

@@ -1,0 +1,25 @@
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    :root { color-scheme:dark; font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#effaf4; background:#080d0b; }
+    html,body { margin:0; height:100dvh; overflow:hidden; }
+    body { height:100dvh; display:flex; flex-direction:column; align-items:center; gap:7px; padding:8px 12px; background:radial-gradient(ellipse at 50% 0,#1c3028 0,#0c1513 45%,#080c0b 100%); user-select:none; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible,input:focus-visible { outline:2px solid #75e8a2; outline-offset:2px; }
+    .panel { border:1px solid #33443b; background:linear-gradient(145deg,#202c27,#121d19); box-shadow:0 8px 24px #0004; border-radius:12px; }
+    .game-header { width:min(100%,1280px); flex-shrink:0; display:flex; gap:10px; align-items:center; justify-content:space-between; padding:6px 14px; }
+    .player { display:flex; align-items:center; gap:8px; padding:2px 4px; border:0; border-radius:8px; min-width:0; flex:1; max-width:340px; opacity:.78; transition:opacity .15s; }
+    .player-right { text-align:right; justify-content:flex-end; }
+    .avatar-active { opacity:1; }
+    .avatar-active strong { color:#8ef5b0; text-decoration:underline; text-underline-offset:3px; }
+    .player-icon { width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#30473b;border:1px solid #506555;font-size:18px;flex-shrink:0; }
+    .player strong { font-size:12px; display:block; white-space:nowrap; }
+    .player-balls-bar { display:flex; flex-wrap:wrap; align-items:center; gap:3px; margin-top:3px; min-height:18px; }
+    .player-right .player-balls-bar { justify-content:flex-end; }
+    .center-balls-bar { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:3px; margin-top:3px; max-width:460px; }
+    .player-balls-bar>div, .center-balls-bar>div { width:17px; height:17px; border:1px solid; border-radius:50%; display:grid; place-items:center; font-size:9.5px; font-weight:850; font-variant-numeric:tabular-nums; line-height:1; box-shadow:0 2px 3px #0007; }
+    small { display:block; color:#a7b9ae; font-size:10px; line-height:1.2; }
+    .match-info { display:grid; justify-items:center; gap:1px; flex:1; max-width:520px; }
+    .match-info strong { color:#c5e7cd; font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+
+    .game-workspace { width:min(100%,1280px); flex:1; min-height:0; display:flex; align-items:stretch; justify-content:space-between; gap:10px; }
+
