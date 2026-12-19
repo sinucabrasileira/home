@@ -1,6 +1,6 @@
 // Nome, modalidades, navegação inicial e escolha da mesa e bot.
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
-import { cancelConfronto, presentMatch, matchPortrait } from './confronto.js';
+import { cancelConfronto, presentMatch, matchPortrait, presentBotSelection } from './confronto.js';
 import { BOT_LEVELS, chooseBotPlayer, setBotAvatar } from './bot-perfis.js';
 import { resetSeries, target, seriesLabel } from './series.js';
 import { account, accountRequired } from './contas.js';
@@ -87,7 +87,7 @@ export function applyMatchTypeLabels() {
         $jogo.p2Name.title=$jogo.p2Name.textContent+($jogo.netPlayer===2?' (você)':'');
       }
 
-export function launchMatch(type,{drawBot=false}={}) {
+export function launchMatch(type,{drawBot=false,skipIntro=false}={}) {
         if($jogo.confrontoActive)return false;
         if(accountRequired()&&!account())return false;
         if(type==='bot'){
@@ -102,7 +102,7 @@ export function launchMatch(type,{drawBot=false}={}) {
         $jogo.matchType = type;
         $jogo.applyMatchTypeLabels();
         $jogo.startScreen.classList.add('hidden');
-        if(type==='bot'||type==='online')presentMatch(type,drawBot);
+        if(!skipIntro&&(type==='bot'||type==='online'))presentMatch(type,drawBot);
         $jogo.initGame();
         syncCreditUI();
         return true;
@@ -197,26 +197,18 @@ export function renderBotSelection(){
     btn.className='bot-choice bot-level-card bot-level-'+profile.id;
     const name=document.createElement('strong');
     name.className='bot-card-name';name.textContent=profile.nome;
-    const terms=document.createElement('span');terms.className='bot-card-terms';
-    const amount=(label,value,kind)=>{
-      const item=document.createElement('span');item.className='bot-card-amount '+kind;
-      const caption=document.createElement('small');caption.textContent=label;
-      const number=document.createElement('span');number.className='bot-card-number';
-      number.textContent=value.toLocaleString('pt-BR');
-      const unit=document.createElement('span');unit.className='bot-card-unit';unit.textContent='fichas';
-      item.appendChild(caption);item.appendChild(number);item.appendChild(unit);
-      return item;
-    };
-    terms.appendChild(amount('Aposta',stake,'bot-card-entry'));
-    terms.appendChild(amount('Total a receber',stake*2,'bot-card-prize'));
-    btn.setAttribute('aria-label',profile.nome+' — aposta '+stake+' fichas; prêmio total '+stake*2+' fichas em caso de vitória');
-    btn.appendChild(name);btn.appendChild(terms);
+    const amount=document.createElement('span');amount.className='bot-card-amount';
+    const caption=document.createElement('small');caption.textContent='Aposte';
+    const number=document.createElement('span');number.className='bot-card-number';number.textContent=stake.toLocaleString('pt-BR');
+    amount.appendChild(caption);amount.appendChild(number);
+    btn.setAttribute('aria-label',profile.nome+' — aposte '+stake+' fichas');
+    btn.appendChild(name);btn.appendChild(amount);
     registerBotEntryButton(btn,level);
     btn.addEventListener('click',()=>{
       const start=()=>{
         if($jogo.confrontoActive||document.getElementById('botConfigBox').classList.contains('hidden'))return;
         if(creditBalance()<stake){syncCreditUI();return;}
-        chooseBotPlayer(level);$jogo.launchMatch('bot',{drawBot:true});
+        chooseBotPlayer(level);presentBotSelection(()=>$jogo.launchMatch('bot',{skipIntro:true}));
       };
       if($jogo.botCatalogPending)$jogo.botCatalogPending.then(start);else start();
     });
