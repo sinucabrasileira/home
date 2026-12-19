@@ -167,6 +167,30 @@ export function attachPeerConnection(c, role) {
         c.on('error', () => { if($jogo.netConn===c) $jogo.netLost('Erro na conexão com o adversário.'); });
       }
 
+// Exibe as condições em linhas legíveis, sem interpretar nomes remotos como HTML.
+function renderChallengeOffer(offer){
+  const container=$jogo.$peer('peerOfferText');
+  container.textContent='';
+  const details=document.createElement('dl');
+  details.className='challenge-details';
+  const fmt=n=>n.toLocaleString('pt-BR');
+  const rows=[
+    ['Nome do jogador',offer.host,'challenge-player'],
+    ['Modalidade',$jogo.modeName(offer.mode)],
+    ['Mesa',$jogo.tableNames[offer.table]],
+    ['Formato da nega','Quem bate '+offer.target],
+    ['Valor da partida',offer.stake===0?'Gratuita':fmt(offer.stake)+' fichas por jogador','challenge-entry'],
+    ['Prêmio total',offer.stake===0?'Sem aposta':fmt(offer.stake*2)+' fichas','challenge-prize']
+  ];
+  for(const [label,value,kind] of rows){
+    const row=document.createElement('div');row.className='challenge-detail'+(kind?' '+kind:'');
+    const dt=document.createElement('dt');dt.textContent=label+':';
+    const dd=document.createElement('dd');dd.textContent=value;
+    row.appendChild(dt);row.appendChild(dd);details.appendChild(row);
+  }
+  container.appendChild(details);
+}
+
 export function receivePeer(d) {
         if(d.type==='unavailable'&&!$jogo.netActive){$jogo.netLost('O anfitrião não tem saldo disponível ou cancelou o desafio.');return;}
         if(d.type==='busy') { $jogo.netLost('Esse jogador está ocupado.'); return; }
@@ -184,7 +208,7 @@ export function receivePeer(d) {
           const o=d.offer;
           if(!o || !$jogo.validMode(o.mode) || !$jogo.validTable(o.table) || typeof o.id!=='string' || !TARGETS.includes(o.target) || !validOnlineStake(o.stake)) return;
           $jogo.netOffer={id:o.id,host:$jogo.cleanName(o.host),guest:$jogo.localName(),mode:o.mode,table:o.table,target:o.target,stake:o.stake};
-          $jogo.$peer('peerOfferText').textContent=$jogo.netOffer.host+' • '+$jogo.modeName(o.mode)+' • '+$jogo.tableNames[o.table]+' • Quem bate '+o.target+' • '+stakeTerms(o.stake);
+          renderChallengeOffer($jogo.netOffer);
           $jogo.$peer('peerOffer').classList.remove('hidden');
           $jogo.refreshOnlineStakeUI?.();
           $jogo.peerStatus('Confira as condições e aceite ou recuse.');
