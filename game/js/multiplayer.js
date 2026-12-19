@@ -1,6 +1,6 @@
 // Sinalização PeerJS, convites, sincronização e revanche.
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
-import { localPortrait, safePeerPhoto, onlineConfrontoReady } from './confronto.js';
+import { localPortrait, safePeerPhoto, onlineConfrontoReady, renderConfirmationCard } from './confronto.js';
 import { jogo as $jogo } from './estado.js';
 import { target, TARGETS, resetSeries, pendingSeries, seriesLabel } from './series.js';
 import { botEntry, creditBalance, validOnlineStake, canAffordOnlineStake, reserveOnlineEntry, commitOnlineEntry, refundOnlineEntry, settleOnlineEntry, isOnlineReserved } from './creditos.js';
@@ -170,26 +170,10 @@ export function attachPeerConnection(c, role) {
 
 // Exibe as condições em linhas legíveis, sem interpretar nomes remotos como HTML.
 function renderChallengeOffer(offer){
-  const container=$jogo.$peer('peerOfferText');
-  container.textContent='';
-  const details=document.createElement('dl');
-  details.className='challenge-details';
-  const fmt=n=>n.toLocaleString('pt-BR');
-  const rows=[
-    ['Nome do jogador',offer.host,'challenge-player'],
-    ['Modalidade',$jogo.modeName(offer.mode)],
-    ['Mesa',$jogo.tableNames[offer.table]],
-    ['Formato da nega','Quem bate '+offer.target],
-    ['Valor da partida',offer.stake===0?'Gratuita':fmt(offer.stake)+' fichas por jogador','challenge-entry'],
-    ['Prêmio total',offer.stake===0?'Sem aposta':fmt(offer.stake*2)+' fichas','challenge-prize']
-  ];
-  for(const [label,value,kind] of rows){
-    const row=document.createElement('div');row.className='challenge-detail'+(kind?' '+kind:'');
-    const dt=document.createElement('dt');dt.textContent=label+':';
-    const dd=document.createElement('dd');dd.textContent=value;
-    row.appendChild(dt);row.appendChild(dd);details.appendChild(row);
-  }
-  container.appendChild(details);
+  renderConfirmationCard($jogo.$peer('peerOfferText'),{
+    person:{nome:offer.host,foto:offer.hostPhoto},stake:offer.stake,
+    mode:offer.mode,table:offer.table,target:offer.target
+  });
 }
 
 export function receivePeer(d) {
