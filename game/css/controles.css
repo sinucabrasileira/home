@@ -1,0 +1,48 @@
+    /* Painel lateral direito responsivo, sem sobrepor a mesa. */
+    .left-dock {width:74px;justify-content:center}
+    .right-dock {
+      position:relative; width:126px; flex-shrink:0; align-self:center;
+      height:min(100%,calc(100dvh - 122px)); min-height:0;
+      display:flex; flex-direction:column; align-items:center;
+      padding:7px 6px; gap:clamp(5px,1.3vh,13px);
+    }
+    #fullscreenBtn {
+      width:100%; min-height:40px; padding:6px 4px; white-space:normal;
+      line-height:1.15; font-size:12px; font-weight:750; color:#effaf4;
+      border-color:#577364; background:#20352b; touch-action:manipulation;
+    }
+    #fullscreenBtn[aria-pressed="true"] {border-color:#70e696;background:#244735}
+    .control-title {
+      display:block;width:100%;text-align:center;font-size:11px;font-weight:750;
+      line-height:1.15;color:#e1f1e7;flex-shrink:0;
+    }
+    .side-tool,.right-dock .dpad-area {
+      width:100%;padding:6px 4px;border:1px solid #3c5447;border-radius:9px;
+      background:linear-gradient(150deg,#20332a,#14221b);box-shadow:inset 0 1px 0 #ffffff09;
+    }
+    .side-tool {display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;position:relative}
+    .left-dock .control-title{color:#dceee3;max-width:100%;padding:3px 0}
+    .right-dock .dpad-area .control-title{margin-bottom:2px}
+    .right-dock .spin-trigger,.right-dock .angle-trigger{width:46px;height:46px}
+    .right-dock .dock-micro{font-size:10px}
+    .right-dock .angle-trigger svg{width:25px;height:25px}
+    .right-dock .angle-popover {left:auto;right:calc(100% + 8px);top:0;width:210px;max-width:calc(100vw - 150px)}
+    .right-dock .dpad-area {flex:1;min-height:0;max-height:205px;justify-content:flex-start;gap:4px}
+    .right-dock .dpad-dock{
+      width:100%;height:auto;min-height:0;max-height:174px;flex:1;
+      grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+      gap:4px;padding:0;border:0;background:transparent;
+    }
+    .right-dock .dpad-btn {
+      min-width:0;min-height:0;border-radius:8px;
+      border:1px solid #4c6959;background:linear-gradient(160deg,#2c4337,#17281f);
+      box-shadow:inset 0 1px 0 #ffffff12,0 2px 3px #0003;color:#e5f4eb;
+    }
+    .right-dock .dpad-btn svg{width:clamp(16px,3.8vh,25px);height:clamp(16px,3.8vh,25px);max-width:72%;max-height:78%;pointer-events:none}
+    .right-dock .dpad-btn:hover:not(:disabled){border-color:#70e696;background:linear-gradient(150deg,#365b45,#254033)}
+    .right-dock .dpad-btn:active:not(:disabled),.right-dock .dpad-btn.pressed{border-color:#8df3a8;background:#326646}
+    .dpad-up {grid-column:2 / 4;grid-row:1}
+    .dpad-left {grid-column:1 / 3;grid-row:2}
+    .dpad-right {grid-column:3 / 5;grid-row:2}
+    .dpad-down {grid-column:2 / 4;grid-row:3}
+    body.in-match .stage {width:100%;margin:auto}

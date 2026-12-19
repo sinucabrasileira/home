@@ -1,0 +1,7 @@
+    #spinModal { position:fixed; inset:0; z-index:110; background:#040b08b8; display:grid; place-items:center; padding:16px; }
+    .spin-modal-card { max-width:300px; width:100%; padding:22px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px; }
+    #bigSpinBall { position:relative; width:156px; height:156px; border-radius:50%; background:radial-gradient(circle at 32% 24%,#ffffff,#eef4f1 54%,#819690 95%); border:3px solid #9ab0a6; box-shadow:0 10px 26px #0009, inset 0 -10px 18px #0003; cursor:crosshair; touch-action:none; }
+    #bigSpinBall::before { content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:#5b706a55; pointer-events:none; }
+    #bigSpinBall::after { content:""; position:absolute; top:0; bottom:0; left:50%; width:1px; background:#5b706a55; pointer-events:none; }
+    #bigSpinDot { position:absolute; left:50%; top:50%; width:20px; height:20px; border-radius:50%; background:#f04455; border:2px solid #ffffff; box-shadow:0 2px 8px #0009; transform:translate(-50%,-50%); pointer-events:none; }
+

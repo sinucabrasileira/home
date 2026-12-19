@@ -1,0 +1,102 @@
+// A apresentação não escolhe a lógica do jogo: revela o adversário já sorteado.
+import { jogo } from './estado.js';
+import { botPlayers, botProfile, setBotAvatar } from './bot-perfis.js';
+import { account } from './contas.js';
+import { seriesLabel } from './series.js';
+import { botEntry } from './creditos.js';
+
+const get=id=>document.getElementById(id);
+let timer=null, token=0, elapsed=false, presented=null, locked=[];
+export function localPortrait(){const a=account();return {nome:a?.name||jogo.profileName?.value||'Jogador',foto:a?.photo||''};}
+export function safePeerPhoto(photo){
+  return typeof photo==='string'&&photo.length<=48000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo)?photo:'';
+}
+export function matchPortrait(n){
+  if(jogo.matchType==='online')return {nome:jogo.playerName(n),foto:jogo.netPhotos?.[n]||''};
+  if(n===1)return localPortrait();
+  return jogo.matchType==='bot'?jogo.botPlayer:{nome:jogo.playerName(n),foto:''};
+}
+function setPortrait(side,person){
+  setBotAvatar(get('confronto'+side),person);
+  get('confronto'+side+'Name').textContent=person?.nome||'Jogador';
+}
+function lockUI(){
+  locked=[document.querySelector('.game-header'),document.querySelector('.game-workspace')].filter(Boolean);
+  for(const el of locked)el.setAttribute('inert','');
+}
+export function cancelConfronto(){
+  token++;clearTimeout(timer);timer=null;presented=null;elapsed=false;jogo.confrontoActive=false;
+  get('confrontoScreen')?.classList.add('hidden');
+  document.body.classList.remove('confronto-em-curso');
+  for(const el of locked)el.removeAttribute?.('inert');
+  locked=[];
+}
+function finishIfReady(){
+  if(!jogo.confrontoActive||!elapsed)return;
+  if(jogo.matchType==='online'&&!jogo.netActive){get('confrontoStatus').textContent='Aguardando confirmação do adversário…';return;}
+  cancelConfronto();
+  jogo.updateHUD?.();
+  jogo.scheduleBotMoveIfNeeded?.();
+}
+export function onlineConfrontoReady(){finishIfReady();}
+export function showConfronto({kind,left,right,roster=[],label,stake=0,onPresented}){
+  cancelConfronto();
+  const screen=get('confrontoScreen');if(!screen)return;
+  const run=token;jogo.confrontoActive=true;presented=onPresented||null;
+  lockUI();document.body.classList.add('confronto-em-curso');screen.classList.remove('hidden');screen.focus?.({preventScroll:true});
+  const rolling=kind==='bot'&&roster.length>1&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  get('confrontoType').textContent=label;
+  get('confrontoMode').textContent=jogo.gameMode==='bolinho'?'Bolinho':'Par ou Ímpar';
+  get('confrontoTable').textContent=jogo.tableNames[jogo.tableDifficulty];
+  get('confrontoSeries').textContent=seriesLabel();
+  get('confrontoPrize').textContent=stake?((stake*2).toLocaleString('pt-BR')+' fichas'):'Sem aposta';
+  get('confrontoProgress').style.width='0%';
+  setPortrait('Left',left);
+  // Prefetch before cycling the catalog, without waiting for broken photos.
+  if(rolling)for(const p of roster){if(p.foto){const img=new Image();img.src=p.foto;}}
+  function reveal(){
+    if(run!==token)return;
+    setPortrait('Right',right);
+    screen.setAttribute('data-phase','ready');
+    get('confrontoRightRole').textContent='Adversário';
+    get('confrontoStatus').textContent=kind==='bot'?'Adversário definido!':'Confronto confirmado!';
+    get('confrontoProgress').style.width='100%';
+    if(kind==='bot')jogo.playSound?.('reveal',.4);
+    timer=setTimeout(()=>{
+      if(run!==token)return;
+      elapsed=true;const cb=presented;presented=null;cb?.();
+      if(run===token)finishIfReady();
+    },kind==='bot'?950:2200);
+  }
+  if(!rolling){reveal();return;}
+  screen.setAttribute('data-phase','rolling');
+  get('confrontoRightRole').textContent='Sorteando…';
+  get('confrontoStatus').textContent='Procurando adversário…';
+  // Movimento progressivamente mais lento; a revelação usa o sorteio único do menu.
+  const delays=[105,110,120,135,155,185,225,275,335,410];
+  let index=Math.floor(Math.random()*roster.length),step=0;
+  function tick(){
+    if(run!==token)return;
+    setPortrait('Right',roster[index++%roster.length]);
+    get('confrontoProgress').style.width=(8+step*8)+'%';
+    if(step===delays.length){reveal();return;}
+    timer=setTimeout(tick,delays[step++]);
+  }
+  tick();
+}
+
+export function presentMatch(type,drawBot=false){
+  if(type==='bot'){
+    try{jogo.ensureAudio?.();}catch(_){}
+    showConfronto({kind:'bot',left:localPortrait(),right:jogo.botPlayer,roster:drawBot?botPlayers():[],label:botProfile().nome,stake:botEntry()});
+  }else if(type==='online'){
+    const me=jogo.netPlayer, match=jogo.netMatch;
+    showConfronto({kind:'online',left:matchPortrait(me),right:matchPortrait(3-me),label:'Desafio online',stake:jogo.onlineStake,onPresented:()=>{
+      if(jogo.netRole==='guest'&&jogo.netMatch===match&&jogo.netConn?.open&&!jogo.netActive)jogo.netMatchSend('ready');
+    }});
+  }
+}
+// Para uma futura chave de campeonato: jogadores já definidos, sem sorteio.
+export function presentTournament(left,right,stake=0,onPresented){
+  showConfronto({kind:'championship',left,right,label:'Campeonato',stake,onPresented});
+}
