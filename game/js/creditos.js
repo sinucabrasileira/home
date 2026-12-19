@@ -26,7 +26,7 @@ export function syncCreditUI(){
     const n=isOnline?($jogo.onlineStake||0):(active?.stake||botEntry()),stake=format(n);
     match.textContent=n?'Valendo '+stake+' créditos':'Sem aposta';
     match.title=n?'Entrada da nega: '+stake+' créditos fictícios · Saldo: '+format(saldo):'Jogo recreativo sem fichas em disputa';}
-  for(const {button,level} of buttons){const stake=botEntry(level);button.disabled=saldo<stake;button.title=saldo<stake?'Saldo insuficiente':('Entrada: '+stake+' créditos · Prêmio total: '+(stake*2));}
+  for(const {button,level} of buttons){const stake=botEntry(level);button.disabled=saldo<stake;button.title=saldo<stake?'Saldo insuficiente':('Aposte '+stake+' fichas');}
   $jogo.syncAccountUI?.();
   $jogo.refreshOnlineStakeUI?.();
 }
