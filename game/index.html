@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sinuca Brasileira — Jogue online</title>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/controles-base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/efeito.css">
+  <link rel="stylesheet" href="./css/menu.css">
+  <link rel="stylesheet" href="./css/mobile-base.css">
+  <link rel="stylesheet" href="./css/controles.css">
+  <link rel="stylesheet" href="./css/mobile.css">
+  <link rel="stylesheet" href="./css/menu-partida.css">
+  <link rel="stylesheet" href="./css/tacos.css">
+  <link rel="stylesheet" href="./css/contas.css">
+  <link rel="stylesheet" href="./css/placar.css">
+</head>
+<body>
+  <div id="rotateNotice" role="alert"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="29" y="10" width="26" height="49" rx="5" transform="rotate(35 42 35)"/><path d="M13 40 A29 29 0 0 0 57 66 M48 66 L58 66 L57 56" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>Gire o celular</strong><p>Para jogar, use a tela na horizontal.</p></div>
+  <section id="authScreen" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-shell">
+      <div class="auth-brand">
+        <div class="auth-ball"><span>8</span></div>
+        <div class="auth-brand-name">SINUCA <span>BRASILEIRA</span></div>
+        <h1>Seu próximo<br>desafio começa aqui.</h1>
+        <p>Jogue Bolinho ou Par ou Ímpar, desafie seus amigos e dispute negas contra os bots.</p>
+        <div class="auth-perk"><span>500</span><div><strong>Créditos de boas-vindas</strong><small>Resgate de 200 a cada 15 min, com saldo abaixo de 10</small></div></div>
+      </div>
+      <div class="auth-content">
+        <div class="auth-tabs" role="tablist"><button id="authLoginTab" type="button" role="tab" aria-selected="true">Entrar</button><button id="authRegisterTab" type="button" role="tab" aria-selected="false">Criar conta</button></div>
+        <h2 id="authTitle">Entre para jogar</h2>
+        <form id="authForm">
+          <label id="authNameRow" class="hidden">Nome de jogador<input id="authName" maxlength="24" autocomplete="nickname" placeholder="Como quer ser chamado?"></label>
+          <label>Usuário<input id="authUser" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu usuário"></label>
+          <label>Senha<input id="authPassword" type="password" required minlength="6" maxlength="128" autocomplete="current-password" placeholder="Sua senha"></label>
+          <label id="authConfirmRow" class="hidden">Confirme a senha<input id="authConfirm" type="password" minlength="6" maxlength="128" autocomplete="new-password" placeholder="Repita a senha"></label>
+          <p id="authMessage" role="status" aria-live="polite"></p>
+          <button id="authSubmit" class="auth-primary" type="submit">Entrar</button>
+        </form>
+        <small class="auth-note">Conta de teste, salva apenas neste navegador. Use uma senha exclusiva para o jogo. Créditos fictícios, sem valor real.</small>
+      </div>
+    </div>
+  </section>
+  <div id="startScreen" role="dialog" aria-modal="true" aria-label="Menu Sinuca Brasileira">
+    <div class="panel start-card">
+      <div id="stepMatchTypeView">
+        <h1 id="startTitle">Sinuca Brasileira 2D</h1>
+        <input id="profileName" type="hidden" maxlength="24" autocomplete="nickname">
+        <section class="account-panel" aria-label="Sua conta">
+          <div class="account-top"><div class="account-avatar" id="accountAvatar">SB</div><div class="account-identity"><strong id="accountName">Jogador</strong><small id="accountUser"></small></div><button id="accountLogout" type="button">Sair da conta</button></div>
+          <div class="account-wallet"><div><small>Saldo disponível</small><strong id="walletHome">500</strong><small>Créditos fictícios</small></div><div class="claim-box"><button id="claimButton" class="auth-primary" type="button">Resgatar +200</button><small id="claimStatus"></small></div></div>
+          <div class="account-stats"><div><small>Negas ganhas</small><strong id="accountWins">0</strong></div><div><small>Negas perdidas</small><strong id="accountLosses">0</strong></div><div><small>Ganhos líquidos</small><strong id="accountGains" class="positive">+0</strong></div><div><small>Perdas</small><strong id="accountLost" class="negative">−0</strong></div></div>
+          <details class="account-history"><summary>Histórico de créditos</summary><ul id="accountHistory"></ul></details>
+        </section>
+        <h2>Como você quer jogar?</h2>
+        <div class="match-type-grid">
+          <button id="chooseOnlineBtn" class="mode-card" type="button">
+            <div class="mode-emoji">🌐</div>
+            <strong>Online</strong>
+            <span>Crie um desafio ou entre pelo código de outro jogador.</span>
+            <span class="mode-tag">Multijogador online</span>
+          </button>
+          <button id="chooseBotBtn" class="mode-card" type="button">
+            <div class="mode-emoji">🤖</div>
+            <strong>Contra Bot</strong>
+            <span>Jogue contra o bot inteligente que calcula mira e tacadas automaticamente.</span>
+            <span class="mode-tag">1 Jogador vs Bot</span>
+          </button>
+          <button id="chooseLocalBtn" class="mode-card" type="button">
+            <div class="mode-emoji">👥</div>
+            <strong>Local (2 Jogadores)</strong>
+            <span>Alternância de turnos no mesmo dispositivo entre Jogador 1 e Jogador 2.</span>
+            <span class="mode-tag">Mesma tela</span>
+          </button>
+        </div>
+
+      </div>
+      <div id="stepOnlineChoice" class="hidden">
+        <span class="start-badge">Online</span>
+        <h2>Escolha como participar</h2>
+        <div class="mode-grid">
+          <button id="createChallengeBtn" class="mode-card" type="button">
+            <div class="mode-emoji">＋</div><strong>Criar desafio</strong>
+            <span>Escolha a modalidade e a mesa. Compartilhe seu código com o adversário.</span>
+          </button>
+          <button id="joinChallengeBtn" class="mode-card" type="button">
+            <div class="mode-emoji">🔗</div><strong>Entrar em desafio</strong>
+            <span>Digite o código recebido, veja as condições e aceite ou recuse.</span>
+          </button>
+        </div>
+        <div id="onlineNotice" class="ws-status" role="status" aria-live="polite"></div>
+        <div class="back-row"><button id="backFromOnline" class="secondary-button" type="button">← Voltar</button></div>
+      </div>
+      <div id="stepModeView" class="hidden">
+        <span id="modeFlowBadge" class="start-badge">Modalidade</span>
+        <h2>Escolha a modalidade</h2>
+        <div class="mode-grid">
+          <button id="selectBolinhoBtn" class="mode-card" type="button">
+            <div class="mode-emoji">🎯</div>
+            <strong>Bolinho • 3 Bolas</strong>
+            <span>Acerte pelo menos uma bola alvo. Suicidar a branca ou errar de bola perde na hora. Quem matar a última bola vence!</span>
+            <span class="mode-tag">Clássico rápido</span>
+          </button>
+          <button id="selectParImparBtn" class="mode-card" type="button">
+            <div class="mode-emoji">⚖️</div>
+            <strong>Par ou Ímpar • Regra Suja</strong>
+            <span>Mesa aberta: encaçape apenas pares ou apenas ímpares na mesma tacada para definir seu grupo. Se caírem dos dois tipos, continua a definir. Bola 1 antes da hora perde; faltas dão castigo.</span>
+            <span class="mode-tag">Regra suja + castigo</span>
+          </button>
+        </div>
+        <div class="back-row"><button id="backToModeBtn" class="secondary-button" type="button">← Voltar</button></div>
+      </div>
+      <div id="stepTableView" class="hidden">
+        <span class="start-badge" id="selectedModeBadge">Modalidade selecionada</span><h2>Escolha a mesa</h2>
+        <label class="series-choice">Formato da nega<select id="seriesTarget" aria-label="Quem bate quantas partidas"><option value="1">Quem bate 1</option><option value="3">Quem bate 3</option><option value="5">Quem bate 5</option><option value="7">Quem bate 7</option><option value="15">Quem bate 15</option></select></label>
+        <div class="match-type-grid">
+          <button class="mode-card" data-table="mole"><strong>Mesa Mole</strong><span>Caçapas originais, mais abertas.</span></button>
+          <button class="mode-card" data-table="media"><strong>Mesa Média</strong><span>Caçapas mais fechadas.</span></button>
+          <button class="mode-card" data-table="dura"><strong>Mesa Dura</strong><span>Abertura quase do tamanho da bola.</span></button>
+        </div>
+        <div class="back-row"><button id="backFromTable" class="secondary-button" type="button">← Voltar</button></div>
+      </div>
+      <div id="botConfigBox" class="hidden">
+        <span class="start-badge" id="botConditions"></span>
+        <h2>Escolha seu adversário</h2>
+        <div id="walletBot" class="wallet-balance start-badge" aria-live="polite">Saldo: 500 créditos fictícios</div>
+        <small>Uma única entrada por nega. O vencedor recebe o prêmio total ao atingir a meta de vitórias. Créditos fictícios.</small>
+        <div id="botGrid" class="bot-grid"></div>
+        <div class="back-row"><button id="backFromBot" class="secondary-button" type="button">← Voltar</button></div>
+      </div>
+        <div id="wsConfigBox" class="ws-box hidden">
+          <strong id="peerLobbyTitle">Seu desafio online</strong>
+          <div id="peerHostControls" style="display:grid;gap:10px">
+          <small id="peerOwnConditions"></small>
+          <div class="ws-row">
+            <input id="peerCode" class="ws-input" readonly placeholder="Gerando código…" aria-label="Seu código" style="max-width:180px;font: bold 18px monospace;letter-spacing:3px">
+            <button id="peerCopy" class="secondary-button" type="button" disabled>Copiar código</button>
+            <button id="peerNew" class="secondary-button" type="button">Novo código</button>
+          </div>
+          <small>Envie seu código ao adversário e aguarde a aceitação.</small>
+          </div>
+          <div id="peerGuestControls" style="display:grid;gap:10px">
+          <small>Informe o código que o anfitrião enviou para consultar as condições.</small>
+          <div class="ws-row">
+            <input id="peerTarget" class="ws-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código do adversário" aria-label="Código do adversário" style="text-transform:uppercase">
+            <button id="peerSearch" class="btn-game" type="button" disabled>Consultar desafio</button>
+          </div>
+          <div id="peerOffer" class="ws-box hidden" style="margin-top:0">
+            <strong>Condições do desafio</strong>
+            <div id="peerOfferText"></div>
+            <div class="ws-row">
+              <button id="peerAccept" class="btn-game" type="button">Aceitar</button>
+              <button id="peerDecline" class="secondary-button" type="button">Recusar</button>
+            </div>
+          </div>
+          <button id="peerRetry" type="button" class="secondary-button hidden">Reconectar</button>
+          </div>
+          <div id="wsStatusText" class="ws-status" role="status" aria-live="polite"></div>
+          <div class="back-row"><button id="backFromPeer" class="secondary-button" type="button">← Voltar</button></div>
+        </div>
+
+    </div>
+  </div>
+
+  <header class="game-header panel scoreboard" aria-label="Placar da partida">
+    <div id="p1Card" class="player avatar-active">
+      <div class="player-identity">
+        <strong id="p1Name">Jogador 1</strong>
+        <span class="player-icon" aria-hidden="true">😎</span>
+      </div>
+      <div class="player-inventory">
+        <span id="p1Group" class="player-group hidden"></span>
+        <div id="p1BallsBar" class="player-balls-bar" aria-label="Bolas do jogador 1"></div>
+      </div>
+    </div>
+    <div class="match-info">
+      <div class="scoreline" aria-label="Placar de vitórias">
+        <strong id="p1Score" class="score-number score-current">0</strong>
+        <div class="score-center">
+          <span class="score-cross" aria-hidden="true">×</span>
+          <span id="seriesScore" class="series-target">Quem bate 1</span>
+        </div>
+        <strong id="p2Score" class="score-number">0</strong>
+      </div>
+      <div class="match-details">
+        <strong id="modeTitle">Bolinho · Mesa Mole</strong>
+        <span id="walletMatch" class="match-stake hidden" aria-live="polite"></span>
+      </div>
+      <small id="modeSubtitle" class="scoreboard-sr-only">Última bola vence</small>
+    </div>
+    <div id="p2Card" class="player player-right">
+      <div class="player-identity">
+        <span id="p2Icon" class="player-icon" aria-hidden="true">🤠</span>
+        <strong id="p2Name">Jogador 2</strong>
+      </div>
+      <div class="player-inventory">
+        <div id="p2BallsBar" class="player-balls-bar" aria-label="Bolas do jogador 2"></div>
+        <span id="p2Group" class="player-group hidden"></span>
+      </div>
+    </div>
+    <div id="centerBallsBar" class="center-balls-bar hidden" aria-label="Bolas disponíveis na mesa"></div>
+  </header>
+
+  <div class="game-workspace">
+    <aside class="left-dock panel" aria-label="Força da tacada">
+      <div class="power-stick-wrap">
+        <div class="cue-selector" aria-label="Escolher taco">
+          <strong id="cueName" class="cue-name" aria-live="polite">Amateur</strong>
+          <div class="cue-nav">
+            <button id="cuePrev" type="button" aria-label="Taco anterior" title="Taco anterior">‹</button>
+            <span id="cueIndex" aria-hidden="true">1/4</span>
+            <button id="cueNext" type="button" aria-label="Próximo taco" title="Próximo taco">›</button>
+          </div>
+        </div>
+        <span class="control-title">Puxe para tacar</span>
+        <div id="stickTrack" class="graduated-chamber" role="slider" tabindex="0" aria-label="Força da tacada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical" aria-disabled="false" title="Segure e puxe o taco para baixo. Solte para tacar; volte ao topo para cancelar.">
+          <div id="graduatedMarks" class="graduated-marks"></div>
+          <div class="grad-labels">
+            <span id="cueScale0">0</span>
+            <span id="cueScale1">25</span>
+            <span id="cueScale2">50</span>
+            <span id="cueScale3">75</span>
+            <span id="cueScale4">100</span>
+          </div>
+          <canvas id="verticalCue" class="vertical-cue" aria-hidden="true"></canvas>
+        </div>
+        <span id="powerValue" class="power-readout">0%</span>
+      </div>
+      <button id="matchMenuBtn" class="secondary-button match-menu-btn" type="button" aria-haspopup="dialog" aria-expanded="false">Menu</button>
+    </aside>
+
+    <main class="game-main">
+      <div class="stage" id="stage">
+        <canvas id="gameCanvas" width="1122" height="644" aria-label="Mesa de sinuca"></canvas>
+        <div id="toast" class="opacity-0" role="status"></div>
+        <div id="aimingBadge" class="hidden">Mirando</div>
+      </div>
+    </main>
+    <aside class="right-dock panel" aria-label="Controles de mira e efeito">
+      <button id="fullscreenBtn" class="secondary-button" type="button" title="Tela cheia" aria-label="Tela cheia" aria-pressed="false">Tela cheia</button>
+      <div class="side-tool">
+        <span class="control-title">Colocar efeito</span>
+        <button id="openSpinModalBtn" class="spin-trigger" type="button" title="Ajustar efeito da bola branca" aria-label="Ajustar efeito da bola branca">
+          <span id="miniSpinDot" class="spin-trigger-dot"></span>
+        </button>
+        <span id="spinMiniLabel" class="dock-micro">Centro</span>
+
+      </div>
+      <div class="side-tool elevation-tool">
+        <span class="control-title">Elevação do taco</span>
+        <button id="angleCueBtn" class="angle-trigger" type="button" aria-expanded="false" title="Elevar o taco" aria-label="Elevar o taco">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="20" x2="20" y2="4" />
+            <circle cx="18.5" cy="5.5" r="2" fill="#38bdf8" stroke="none" />
+          </svg>
+        </button>
+        <span id="angleMiniLabel" class="dock-micro">0°</span>
+      <div id="anglePopover" class="angle-popover hidden" role="dialog" aria-label="Elevação do taco">
+        <h4>
+          <span>Elevação do taco</span>
+          <button id="closeAnglePopoverBtn" class="secondary-button" type="button" style="padding:2px 7px;">✕</button>
+        </h4>
+        <div class="angle-row">
+          <label for="elevationSlider">Inclinação <output id="elevationValue">0°</output></label>
+          <input id="elevationSlider" type="range" min="0" max="60" value="0" step="1">
+        </div>
+        <small id="curveHint">Eleve o taco + efeito lateral para dar curva.</small>
+      </div>
+      </div>
+
+      <div class="dpad-area">
+        <span class="control-title">Mira mais precisa</span>
+        <div id="dpadControl" class="dpad-dock" role="group" aria-label="Direcional de mira">
+          <button id="dpadUp" aria-label="Mirar para cima" class="dpad-btn dpad-up" type="button" title="Mirar para cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button id="dpadLeft" aria-label="Mirar à esquerda" class="dpad-btn dpad-left" type="button" title="Girar / mirar à esquerda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button id="dpadRight" aria-label="Mirar à direita" class="dpad-btn dpad-right" type="button" title="Girar / mirar à direita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button id="dpadDown" aria-label="Mirar para baixo" class="dpad-btn dpad-down" type="button" title="Mirar para baixo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <div id="spinModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="spinModalTitle">
+    <div class="panel spin-modal-card">
+      <strong id="spinModalTitle" style="font-size:15px;">Efeito na Bola Branca</strong>
+      <small id="spinLabel">Centro</small>
+      <div id="bigSpinBall" title="Clique ou arraste na bola para definir o efeito">
+        <div id="cueSpinLimit" aria-hidden="true"></div>
+        <div id="bigSpinDot"></div>
+      </div>
+      <div style="display:flex;gap:8px;width:100%;justify-content:center;">
+        <button id="resetSpinBtn" class="secondary-button" type="button">Resetar</button>
+        <button id="closeSpinModalBtn" class="btn-game" type="button" style="padding:8px 18px;">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="matchMenuModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="matchMenuTitle">
+    <div class="panel match-menu-card">
+      <div class="match-menu-head">
+        <strong id="matchMenuTitle">Menu da Partida</strong>
+        <button id="closeMatchMenuBtn" class="secondary-button" type="button" aria-label="Fechar menu">✕</button>
+      </div>
+      <div class="match-menu-list">
+        <button id="menuResignBtn" class="match-menu-item danger" type="button">
+          <strong>Desistir</strong>
+          <small>Encerra a partida e entrega a vitória ao adversário.</small>
+        </button>
+        <button id="menuHomeBtn" class="match-menu-item warn" type="button">
+          <strong>Home</strong>
+          <small>Volta ao menu inicial (sair da partida contará como derrota).</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmActionModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="panel match-menu-card">
+      <strong id="confirmTitle">Confirmar ação</strong>
+      <p id="confirmMessage" class="confirm-msg"></p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="secondary-button" type="button">Cancelar</button>
+        <button id="confirmProceedBtn" class="btn-game danger-btn" type="button">Confirmar</button>
+        <button id="confirmOtherPlayerBtn" class="btn-game danger-btn hidden" type="button">Jogador 2</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameOverModal" class="hidden" role="dialog" aria-modal="true">
+    <div class="panel modal-content">
+      <div id="modalEmoji">🏆</div><h2 id="modalTitle">Fim de Jogo!</h2><p id="modalReason"></p>
+      <div class="modal-actions">
+        <button id="modalRestartBtn" class="btn-game">Jogar novamente</button>
+        <button id="modalMenuBtn" class="secondary-button">Trocar modalidade</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
