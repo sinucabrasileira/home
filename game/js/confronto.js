@@ -3,10 +3,10 @@ import { jogo } from './estado.js';
 import { botPlayers, botProfile, setBotAvatar } from './bot-perfis.js';
 import { account } from './contas.js';
 import { seriesLabel } from './series.js';
-import { botEntry } from './creditos.js';
+import { botEntry, creditBalance } from './creditos.js';
 
 const get=id=>document.getElementById(id);
-let timer=null, token=0, elapsed=false, presented=null, locked=[];
+let timer=null, token=0, elapsed=false, presented=null, locked=[],botConfirmPanel=null;
 export function localPortrait(){const a=account();return {nome:a?.name||jogo.profileName?.value||'Jogador',foto:a?.photo||''};}
 export function safePeerPhoto(photo){
   return typeof photo==='string'&&photo.length<=48000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo)?photo:'';
@@ -22,11 +22,13 @@ function setPortrait(side,person){
 }
 function lockUI(){
   locked=[document.querySelector('.game-header'),document.querySelector('.game-workspace')].filter(Boolean);
+  if(jogo.startScreen&&!jogo.startScreen.classList.contains('hidden')&&!jogo.startScreen.hasAttribute?.('inert'))locked.push(jogo.startScreen);
   for(const el of locked)el.setAttribute('inert','');
 }
 export function cancelConfronto(){
   token++;clearTimeout(timer);timer=null;presented=null;elapsed=false;jogo.confrontoActive=false;
   get('confrontoScreen')?.classList.add('hidden');
+  botConfirmPanel?.classList.add('hidden');
   document.body.classList.remove('confronto-em-curso');
   for(const el of locked)el.removeAttribute?.('inert');
   locked=[];
@@ -39,10 +41,11 @@ function finishIfReady(){
   jogo.scheduleBotMoveIfNeeded?.();
 }
 export function onlineConfrontoReady(){finishIfReady();}
-export function showConfronto({kind,left,right,roster=[],label,stake=0,onPresented}){
+export function showConfronto({kind,left,right,roster=[],label,stake=0,onPresented,preview=false}){
   cancelConfronto();
   const screen=get('confrontoScreen');if(!screen)return;
   const run=token;jogo.confrontoActive=true;presented=onPresented||null;
+  screen.setAttribute('aria-labelledby','confrontoTitle');screen.setAttribute('data-preview',String(preview));
   lockUI();document.body.classList.add('confronto-em-curso');screen.classList.remove('hidden');screen.focus?.({preventScroll:true});
   const rolling=kind==='bot'&&roster.length>1&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   get('confrontoType').textContent=label;
@@ -99,4 +102,74 @@ export function presentMatch(type,drawBot=false){
 // Para uma futura chave de campeonato: jogadores já definidos, sem sorteio.
 export function presentTournament(left,right,stake=0,onPresented){
   showConfronto({kind:'championship',left,right,label:'Campeonato',stake,onPresented});
+}
+
+function make(tag,cls,value){
+  const el=document.createElement(tag);if(cls)el.className=cls;
+  if(value!==undefined)el.textContent=String(value);return el;
+}
+export function renderConfirmationCard(container,{person,level,stake,mode,table,target}){
+  container.textContent='';
+  const card=make('section','challenge-confirm-card');
+  const portrait=make('div','challenge-confirm-avatar');
+  setBotAvatar(portrait,person);
+  const name=make('h2','challenge-confirm-name',person?.nome||'Adversário');
+  const row=make('div','challenge-confirm-facts');
+  function field(label,value){
+    const cell=make('div','challenge-confirm-field');
+    cell.appendChild(make('small','',label));cell.appendChild(make('strong','',value));row.appendChild(cell);
+  }
+  field('Aposta por jogador',stake===0?'Gratuita':stake.toLocaleString('pt-BR')+' fichas');
+  field(level?'Nível':'Tipo de partida',level||'Online');
+  const details=make('p','challenge-confirm-details',
+    jogo.modeName(mode)+' · '+jogo.tableNames[table]+' · Quem bate '+target);
+  const prize=make('div','challenge-confirm-prize');
+  prize.appendChild(make('small','','Total a receber se vencer'));
+  prize.appendChild(make('strong','',stake===0?'Sem aposta':(stake*2).toLocaleString('pt-BR')));
+  if(stake)prize.appendChild(make('span','','fichas'));
+  for(const child of [portrait,name,row,details,prize])card.appendChild(child);
+  container.appendChild(card);
+  return card;
+}
+
+function showBotConfirmation(onConfirm,message=''){
+  cancelConfronto();
+  const screen=get('confrontoScreen');if(!screen)return;
+  jogo.confrontoActive=true;const run=token;
+  lockUI();document.body.classList.add('confronto-em-curso');
+  screen.classList.remove('hidden');screen.setAttribute('data-phase','confirm');screen.setAttribute('data-preview','false');
+  screen.setAttribute('aria-labelledby','botConfirmTitle');
+  if(!botConfirmPanel){
+    botConfirmPanel=make('div','challenge-confirm-panel');
+    botConfirmPanel.id='botConfirmPanel';screen.appendChild(botConfirmPanel);
+  }
+  botConfirmPanel.classList.remove('hidden');botConfirmPanel.textContent='';
+  const title=make('h1','challenge-confirm-title','Confirmar partida');title.id='botConfirmTitle';
+  const contents=make('div','challenge-confirm-content');
+  const stake=botEntry(), person=jogo.botPlayer, level=botProfile().nome;
+  renderConfirmationCard(contents,{person,level,stake,mode:jogo.gameMode,table:jogo.tableDifficulty,target:jogo.seriesTarget});
+  const status=make('p','challenge-confirm-status',message||(creditBalance()<stake?'Saldo insuficiente para esta aposta.':'Seu saldo: '+creditBalance().toLocaleString('pt-BR')+' fichas'));
+  status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const actions=make('div','challenge-confirm-actions');
+  const back=make('button','secondary-button','Voltar');back.type='button';back.id='botConfirmBack';
+  const confirm=make('button','btn-game','Confirmar partida');confirm.type='button';confirm.id='botConfirmAccept';
+  confirm.disabled=creditBalance()<stake;
+  back.addEventListener('click',()=>{if(run===token){cancelConfronto();jogo.showMenuStep('botConfigBox');}});
+  confirm.addEventListener('click',()=>{
+    if(run!==token||confirm.disabled)return;
+    if(creditBalance()<stake){status.textContent='Saldo insuficiente para esta aposta.';confirm.disabled=true;return;}
+    confirm.disabled=true;cancelConfronto();
+    if(!onConfirm()){
+      // Falha ao reservar/gravar: mantenha a identidade revelada e permita voltar.
+      showBotConfirmation(onConfirm,'Não foi possível iniciar. Confira seu saldo e tente novamente.');
+    }
+  });
+  actions.appendChild(back);actions.appendChild(confirm);
+  for(const child of [title,contents,status,actions])botConfirmPanel.appendChild(child);
+  confirm.focus?.({preventScroll:true});
+}
+
+export function presentBotSelection(onConfirm){
+  try{jogo.ensureAudio?.();}catch(_){}
+  showConfronto({kind:'bot',preview:true,left:localPortrait(),right:jogo.botPlayer,roster:botPlayers(),label:botProfile().nome,stake:botEntry(),onPresented:()=>showBotConfirmation(onConfirm)});
 }
