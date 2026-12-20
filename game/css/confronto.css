@@ -81,3 +81,14 @@ body.confronto-em-curso #rotateNotice{display:none!important}
 @media(orientation:landscape) and (max-height:540px){
   .challenge-confirm-note{margin:5px 0 0;font-size:10px}
 }
+
+/* Carretel virtual: apenas a janela do adversário gira. */
+#confrontoScreen[data-phase="rolling"] #confrontoRight{position:relative;display:block;background:#08160c;isolation:isolate}
+.confronto-reel-strip{position:absolute;inset:0 0 auto;width:100%;height:200%;display:flex;flex-direction:column;will-change:transform;animation:confronto-carretel linear forwards}
+.confronto-reel-cell{flex:0 0 50%;height:50%;min-height:0;display:grid;place-items:center;overflow:hidden;background:#061009}
+.confronto-reel-cell img,.confronto-reel-cell canvas{width:100%;height:100%;object-fit:cover;display:block}
+.confronto-reel-placeholder{width:100%;height:100%;background:radial-gradient(ellipse at 50% 50%,#07190c 28%,#16a34a 50%,#07170b 63%),repeating-linear-gradient(180deg,#0b3519 0 13%,#071609 13% 30%);filter:blur(8px);transform:scale(1.08)}
+.confronto-reel-strip.is-fast{filter:blur(0px);animation-name:confronto-carretel-rapido}
+#confrontoScreen[data-phase="rolling"] #confrontoRight::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,#031006cc,transparent 23%,transparent 76%,#031006cc);box-shadow:inset 0 0 15px #08280b88}
+@keyframes confronto-carretel{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+@keyframes confronto-carretel-rapido{0%{transform:translateY(0);filter:blur(1px)}45%{filter:blur(4px)}100%{transform:translateY(-50%);filter:blur(1px)}}
