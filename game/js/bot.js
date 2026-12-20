@@ -1,7 +1,7 @@
 // Nomes, níveis e decisões dos adversários automáticos.
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
 import { jogo as $jogo } from './estado.js';
-import { railBounce, stepPhysics } from './fisica.js';
+import { railBounce, stepPhysics, cueLaunch } from './fisica.js';
 import { cueProfile } from './tacos.js';
 import { botProfile, iniciarCatalogoBots } from './bot-perfis.js';
 import { legalCuePosition, applyCuePosition } from './reposicao.js';
@@ -85,12 +85,8 @@ export function simulateBotShot(plan,deadline=Infinity){
     $jogo.penaltyBall=$jogo.balls.find(b=>b.isPenalty)||null;
     $jogo.firstHitBall=null;$jogo.hitRailBeforeFirstBall=false;$jogo.pocketedThisTurn=[];$jogo.scratchThisTurn=false;
     $jogo.playSound=()=>{};$jogo.shotPower=plan.power;$jogo.spinX=plan.spinX||0;$jogo.spinY=plan.spinY||0;$jogo.cueElevation=plan.elevation||0;
-    const cue=$jogo.cueBall,speed=$jogo.shotSpeed(),profile=cueProfile();
-    cue.vx=Math.cos(plan.angle)*speed;cue.vy=Math.sin(plan.angle)*speed;
-    cue.sideSpin=$jogo.spinX*speed*profile.spinGain;cue.sideGrip=profile.railGrip;
-    const roll=-$jogo.spinY*speed*2.05*profile.spinGain;
-    cue.rollEffectActive=Math.abs($jogo.spinY)>1e-5;cue.rollEffectX=roll*Math.cos(plan.angle);cue.rollEffectY=roll*Math.sin(plan.angle);
-    $jogo.curveRate=$jogo.shotCurve();$jogo.isMoving=true;
+    const cue=$jogo.cueBall,{curveRate,...motion}=cueLaunch(plan.angle,plan.power);
+    Object.assign(cue,motion);$jogo.curveRate=curveRate;$jogo.isMoving=true;
     for(let i=0;i<900&&$jogo.isMoving;i++){
       if((i%8===0)&&Date.now()>deadline)return null;
       stepPhysics(true);
@@ -225,14 +221,46 @@ const BOLINHO_OPENINGS={
 };
 function isBolinhoRack(){
   const {PLAY_X:x,PLAY_Y:y,PLAY_W:w,PLAY_H:h,BALL_R:r}= $jogo;
-  const ax=x+w*.70,ay=y+h*.5,gap=r*2+.25;
+  const originalX=x+w*.70,originalY=y+h*.5,gap=r*2+.25;
   const targets=$jogo.balls.filter(b=>!b.isCue&&!b.pocketed);
   if(targets.length!==3)return false;
+  const apex=targets.find(b=>b.id===1);
+  if(!apex||Math.abs(apex.x-originalX)>.36||Math.abs(apex.y-originalY)>.36)return false;
+  const ax=apex.x,ay=apex.y;
   return targets.every(b=>{
     const expected=b.id===1?[ax,ay]:b.id===2?[ax+gap*.88,ay-gap*.52]:b.id===3?[ax+gap*.88,ay+gap*.52]:null;
     return expected&&Math.hypot(b.x-expected[0],b.y-expected[1])<.05;
   });
 }
+function openingQuality(result,index){
+  const c=result.cue,bs=result.balls.filter(b=>!b.isCue&&!b.pocketed);
+  const X=$jogo.PLAY_X,Y=$jogo.PLAY_Y,W=$jogo.PLAY_W,H=$jogo.PLAY_H,R=c.r;
+  const railGap=b=>Math.min(...$jogo.CUSHION_SEGMENTS.map(s=>{
+    const v=$jogo.clamp((b.x-s.ax)*s.tx+(b.y-s.ay)*s.ty,0,s.len);
+    return Math.max(0,Math.hypot(b.x-s.ax-v*s.tx,b.y-s.ay-v*s.ty)-b.r);
+  }));
+  if(index===0)return {value:Math.hypot(c.x-$jogo.pt(137,0).x,c.y-Y-H/2),limit:65};
+  if(index===1)return {value:Math.hypot(c.x-(X+60),c.y-Y-H/2),limit:60};
+  if(index===2)return {value:Math.abs(c.x-X-R),limit:5.5};
+  const opposite=bs.filter(b=>(c.y<Y+H*.3&&b.y>Y+H*.7)||(c.y>Y+H*.7&&b.y<Y+H*.3)||
+                           (c.x<X+W*.3&&b.x>X+W*.7)||(c.x>X+W*.7&&b.x<X+W*.3));
+  if(index===3)return {value:railGap(c)+Math.min(1000,...opposite.map(railGap)),limit:14};
+  // Bico: testa várias linhas dentro da faixa de contato de cada bola.
+  // A defesa só recebe pontuação máxima se não houver um corte direto.
+  let visible=0;
+  for(const b of bs){
+    const d=Math.hypot(b.x-c.x,b.y-c.y),a=Math.atan2(b.y-c.y,b.x-c.x);
+    const span=Math.asin(Math.min(.999,(R+b.r)/d));
+    for(let i=0;i<=32;i++){
+      const angle=a+span*(i/16-1),dx=Math.cos(angle),dy=Math.sin(angle);
+      const hit=$jogo.rayCircle(c.x,c.y,dx,dy,b.x,b.y,R+b.r);
+      if(Number.isFinite(hit)&&$jogo.traceTable(c.x,c.y,dx,dy,R,15).t>hit){visible++;break;}
+    }
+  }
+  const value=visible*500+Math.max(0,c.x-X-40)*8+Math.min(c.y-Y,Y+H-c.y)*.2+railGap(c);
+  return {value,limit:9};
+}
+
 export function chooseBolinhoOpening(){
   if($jogo.gameMode!=='bolinho'||!$jogo.openingShot||!isBolinhoRack())return null;
   const cue=$jogo.cueBall,apex=$jogo.balls.find(b=>b.id===1&&!b.isCue);
@@ -245,13 +273,27 @@ export function chooseBolinhoOpening(){
   // Sorteia entre as rotas previamente calibradas. Confere a reposição e
   // o resultado com a física vigente, sem mexer nas bolas reais.
   const first=Math.floor(Math.random()*candidates.length);
-  for(let i=0;i<candidates.length;i++){
-    const [x,y,angle,power,spinY]=candidates[(first+i)%candidates.length];
-    if(!legalCuePosition(x,y))continue;
-    const plan={kind:'bolinho-defesa',placement:{x,y},angle,power,spinY};
-    const r=simulateBotShot(plan);
-    if(r&&r.first&&!r.scratch&&!r.pocketed.length)return plan;
+  const ox=apex.x-($jogo.PLAY_X+$jogo.PLAY_W*.70),oy=apex.y-($jogo.PLAY_Y+$jogo.PLAY_H*.5);
+  let best=null,bestValue=Infinity;
+  // Translada a posição de saída com o triângulo. Se uma tabela mudou
+  // o rebote, compara ajustes pequenos ANTES de mostrar/mirar a tacada.
+  const variations=[[1,0,0],[0,0,0],[1,0,.0003],[1,0,-.0003],[1,.00012,0],[1,-.00012,0],
+    [1,0,.0008],[1,0,-.0008],[1,.0003,.0004],[1,-.0003,-.0004],
+    [1,.0006,0],[1,-.0006,0],[1,0,.0015],[1,0,-.0015]];
+  for(const [shift,da,dp] of variations){
+    for(let i=0;i<candidates.length;i++){
+      const [px,py,a,p,spinY]=candidates[(first+i)%candidates.length];
+      const x=px+ox*shift,y=py+oy*shift,angle=a+da,power=$jogo.clamp(p+dp,.10,1);
+      if(!legalCuePosition(x,y))continue;
+      const plan={kind:'bolinho-defesa',placement:{x,y},angle,power,spinY};
+      const r=simulateBotShot(plan);
+      if(!r||!r.first||r.scratch||r.pocketed.length)continue;
+      const {value,limit}=openingQuality(r,index);
+      if(value<bestValue){bestValue=value;best=plan;}
+      if(value<=limit)return plan;
+    }
   }
+  if(best)return best;
   // Nunca força uma posição inválida. Se as dimensões forem alteradas,
   // volta a calcular uma tacada comum em vez de arriscar uma defesa antiga.
   return null;
