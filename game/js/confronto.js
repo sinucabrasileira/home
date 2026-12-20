@@ -23,6 +23,7 @@ function setPortrait(side,person){
 function lockUI(){
   locked=[document.querySelector('.game-header'),document.querySelector('.game-workspace')].filter(Boolean);
   if(jogo.startScreen&&!jogo.startScreen.classList.contains('hidden')&&!jogo.startScreen.hasAttribute?.('inert'))locked.push(jogo.startScreen);
+  if(jogo.gameOverModal&&!jogo.gameOverModal.classList.contains('hidden'))locked.push(jogo.gameOverModal);
   for(const el of locked)el.setAttribute('inert','');
 }
 export function cancelConfronto(){
@@ -108,7 +109,7 @@ function make(tag,cls,value){
   const el=document.createElement(tag);if(cls)el.className=cls;
   if(value!==undefined)el.textContent=String(value);return el;
 }
-export function renderConfirmationCard(container,{person,level,stake,mode,table,target}){
+export function renderConfirmationCard(container,{person,level,stake,mode,table,target,typeLabel='Online',entryLabel='Aposta por jogador',prizeLabel='Total a receber se vencer'}){
   container.textContent='';
   const card=make('section','challenge-confirm-card');
   const portrait=make('div','challenge-confirm-avatar');
@@ -119,12 +120,12 @@ export function renderConfirmationCard(container,{person,level,stake,mode,table,
     const cell=make('div','challenge-confirm-field');
     cell.appendChild(make('small','',label));cell.appendChild(make('strong','',value));row.appendChild(cell);
   }
-  field('Aposta por jogador',stake===0?'Gratuita':stake.toLocaleString('pt-BR')+' fichas');
-  field(level?'Nível':'Tipo de partida',level||'Online');
+  field(entryLabel,stake===0?'Gratuita':stake.toLocaleString('pt-BR')+' fichas');
+  field(level?'Nível':'Tipo de partida',level||typeLabel);
   const details=make('p','challenge-confirm-details',
     jogo.modeName(mode)+' · '+jogo.tableNames[table]+' · Quem bate '+target);
   const prize=make('div','challenge-confirm-prize');
-  prize.appendChild(make('small','','Total a receber se vencer'));
+  prize.appendChild(make('small','',prizeLabel));
   prize.appendChild(make('strong','',stake===0?'Sem aposta':(stake*2).toLocaleString('pt-BR')));
   if(stake)prize.appendChild(make('span','','fichas'));
   for(const child of [portrait,name,row,details,prize])card.appendChild(child);
@@ -132,7 +133,10 @@ export function renderConfirmationCard(container,{person,level,stake,mode,table,
   return card;
 }
 
-function showBotConfirmation(onConfirm,message=''){
+// O mesmo card é usado na primeira entrada, na revanche, na saída e no aceite online.
+export function showMatchConfirmation(options){
+  const {title='Confirmar partida',acceptLabel='Confirmar partida',backLabel='Voltar',
+    stake=0,requireFunds=true,onConfirm,onCancel,valid=()=>true,note='',message=''}=options;
   cancelConfronto();
   const screen=get('confrontoScreen');if(!screen)return;
   jogo.confrontoActive=true;const run=token;
@@ -144,29 +148,43 @@ function showBotConfirmation(onConfirm,message=''){
     botConfirmPanel.id='botConfirmPanel';screen.appendChild(botConfirmPanel);
   }
   botConfirmPanel.classList.remove('hidden');botConfirmPanel.textContent='';
-  const title=make('h1','challenge-confirm-title','Confirmar partida');title.id='botConfirmTitle';
+  const heading=make('h1','challenge-confirm-title',title);heading.id='botConfirmTitle';
   const contents=make('div','challenge-confirm-content');
-  const stake=botEntry(), person=jogo.botPlayer, level=botProfile().nome;
-  renderConfirmationCard(contents,{person,level,stake,mode:jogo.gameMode,table:jogo.tableDifficulty,target:jogo.seriesTarget});
-  const status=make('p','challenge-confirm-status',message||(creditBalance()<stake?'Saldo insuficiente para esta aposta.':'Seu saldo: '+creditBalance().toLocaleString('pt-BR')+' fichas'));
+  renderConfirmationCard(contents,options);
+  const status=make('p','challenge-confirm-status',message||(requireFunds&&creditBalance()<stake?'Saldo insuficiente para esta aposta.':'Seu saldo: '+creditBalance().toLocaleString('pt-BR')+' fichas'));
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const actions=make('div','challenge-confirm-actions');
-  const back=make('button','secondary-button','Voltar');back.type='button';back.id='botConfirmBack';
-  const confirm=make('button','btn-game','Confirmar partida');confirm.type='button';confirm.id='botConfirmAccept';
-  confirm.disabled=creditBalance()<stake;
-  back.addEventListener('click',()=>{if(run===token){cancelConfronto();jogo.showMenuStep('botConfigBox');}});
+  const back=make('button','secondary-button',backLabel);back.type='button';back.id='botConfirmBack';
+  const confirm=make('button','btn-game',acceptLabel);confirm.type='button';confirm.id='botConfirmAccept';
+  confirm.disabled=requireFunds&&creditBalance()<stake;
+  back.addEventListener('click',()=>{if(run===token){cancelConfronto();if(valid())onCancel?.();}});
   confirm.addEventListener('click',()=>{
     if(run!==token||confirm.disabled)return;
-    if(creditBalance()<stake){status.textContent='Saldo insuficiente para esta aposta.';confirm.disabled=true;return;}
+    if(!valid()){cancelConfronto();return;}
+    if(requireFunds&&creditBalance()<stake){status.textContent='Saldo insuficiente para esta aposta.';confirm.disabled=true;return;}
     confirm.disabled=true;cancelConfronto();
-    if(!onConfirm()){
-      // Falha ao reservar/gravar: mantenha a identidade revelada e permita voltar.
-      showBotConfirmation(onConfirm,'Não foi possível iniciar. Confira seu saldo e tente novamente.');
-    }
+    if(onConfirm?.()===false&&valid())showMatchConfirmation({...options,message:'Não foi possível confirmar. Confira seu saldo e tente novamente.'});
   });
   actions.appendChild(back);actions.appendChild(confirm);
-  for(const child of [title,contents,status,actions])botConfirmPanel.appendChild(child);
-  confirm.focus?.({preventScroll:true});
+  botConfirmPanel.appendChild(heading);botConfirmPanel.appendChild(contents);
+  if(note)botConfirmPanel.appendChild(make('p','challenge-confirm-note',note));
+  botConfirmPanel.appendChild(status);botConfirmPanel.appendChild(actions);
+  (confirm.disabled?back:confirm).focus?.({preventScroll:true});
+}
+
+// Condições e retrato do adversário da partida atual, sem sortear novamente.
+export function currentMatchTerms(){
+  const online=jogo.matchType==='online',bot=jogo.matchType==='bot';
+  const n=online&&jogo.netPlayer===2?1:2;
+  const person=online&&!jogo.netNames?{nome:(n===1?jogo.p1Name:jogo.p2Name)?.textContent||'Adversário',foto:jogo.netPhotos?.[n]||''}:matchPortrait(n);
+  return {person,level:bot?botProfile().nome:null,typeLabel:online?'Online':'Local',
+    stake:bot?botEntry():online?(jogo.onlineStake||0):0,
+    mode:jogo.gameMode,table:jogo.tableDifficulty,target:jogo.seriesTarget};
+}
+function showBotConfirmation(onConfirm){
+  showMatchConfirmation({person:jogo.botPlayer,level:botProfile().nome,stake:botEntry(),
+    mode:jogo.gameMode,table:jogo.tableDifficulty,target:jogo.seriesTarget,
+    onConfirm,onCancel:()=>jogo.showMenuStep('botConfigBox')});
 }
 
 export function presentBotSelection(onConfirm){
