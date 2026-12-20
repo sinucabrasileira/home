@@ -51,7 +51,11 @@ export function shoot(fromRemoteOrBot = false) {
           if ($jogo.matchType === 'online' && $jogo.netRole==='guest' && fromRemoteOrBot) {
             const v = $jogo.remoteBreakVariation;
             if (v) breakVariation = { angle:$jogo.clamp(Number(v.angle)||0,-.025,.025), speed:$jogo.clamp(Number(v.speed)||1,.96,1.04) };
-          } else {
+          } else if (!(fromRemoteOrBot && $jogo.matchType==='bot' && $jogo.currentPlayer===2 &&
+                       $jogo.gameMode==='bolinho' && $jogo.botLevel>1)) {
+            // A defesa de saída é calibrada. Não sorteia um desvio que
+            // destruiria o fino ou a parada atrás do bico. O estouro
+            // iniciante, jogadores humanos e Par ou Ímpar continuam aleatórios.
             breakVariation = { angle:(Math.random()-0.5)*.05, speed:1+(Math.random()-0.5)*.08 };
           }
         }
