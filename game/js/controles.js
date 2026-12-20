@@ -19,6 +19,7 @@ export function syncElevationUI() {
         $jogo.elevationSlider.value = String($jogo.cueElevation);
         $jogo.elevationValue.textContent = $jogo.cueElevation + '°';
         $jogo.angleMiniLabel.textContent = $jogo.cueElevation+'°';
+        if($jogo.elevationPreviewCue)$jogo.elevationPreviewCue.style.transform='rotate('+(-$jogo.cueElevation)+'deg)';
         $jogo.curveHint.textContent = $jogo.cueElevation > 0
           ? 'Combine com efeito lateral (curva).'
           : 'Eleve o taco + efeito lateral para dar curva.';
@@ -150,7 +151,7 @@ export function bindDirButton(btn, dir) {
 
 export function canPrepareShot() {
         if (getComputedStyle(document.getElementById("rotateNotice")).display !== "none") return false;
-        return !$jogo.placementMode && !$jogo.turnLocked() && !$jogo.isMoving && !$jogo.gameOver && $jogo.cueBall && !$jogo.cueBall.pocketed && $jogo.startScreen.classList.contains('hidden');
+        return $jogo.anglePopover?.classList.contains('hidden')!==false && !$jogo.placementMode && !$jogo.turnLocked() && !$jogo.isMoving && !$jogo.gameOver && $jogo.cueBall && !$jogo.cueBall.pocketed && $jogo.startScreen.classList.contains('hidden');
       }
 
 export function updatePowerFromStick(clientY) {
@@ -251,7 +252,67 @@ export function iniciarMedidorForca() {
       $jogo.buildGraduationMarks();
 }
 
+// Promove a antiga janela lateral a um modal no body, mantendo IDs e o slider.
+// Assim o layout compacto do celular e o overflow do painel não cortam o modal.
+function prepareElevationModal(){
+  const modal=$jogo.anglePopover;
+  const card=document.createElement('div');card.className='panel elevation-modal-card';
+  const original=Array.from(modal.children);
+  modal.classList.remove('angle-popover');
+  modal.classList.add('elevation-modal');
+  modal.setAttribute('aria-modal','true');
+  modal.setAttribute('aria-label','Elevação do taco');
+  modal.setAttribute('tabindex','-1');
+  $jogo.angleCueBtn.setAttribute('aria-haspopup','dialog');
+  $jogo.angleCueBtn.setAttribute('aria-controls','anglePopover');
+  $jogo.closeAnglePopoverBtn.setAttribute('aria-label','Fechar elevação do taco');
+  for(const child of original)card.appendChild(child);
+  const preview=document.createElement('div');preview.className='elevation-preview';preview.setAttribute('aria-hidden','true');
+  const ball=document.createElement('span');ball.className='elevation-preview-ball';
+  const cue=document.createElement('span');cue.className='elevation-preview-cue';
+  preview.appendChild(ball);preview.appendChild(cue);$jogo.elevationPreviewCue=cue;
+  const heading=card.querySelector?.('h4');
+  if(heading?.after)heading.after(preview);else card.appendChild(preview);
+  const actions=document.createElement('div');actions.className='elevation-modal-actions';
+  const reset=document.createElement('button');reset.id='resetElevationBtn';reset.type='button';reset.className='secondary-button';reset.textContent='Resetar';
+  const confirm=document.createElement('button');confirm.id='confirmElevationBtn';confirm.type='button';confirm.className='btn-game';confirm.textContent='Confirmar';
+  actions.appendChild(reset);actions.appendChild(confirm);card.appendChild(actions);
+  modal.appendChild(card);document.body.appendChild(modal);
+  $jogo.resetElevationBtn=reset;$jogo.confirmElevationBtn=confirm;
+  const close=(restoreFocus=true)=>{
+    const wasOpen=!modal.classList.contains('hidden');
+    modal.classList.add('hidden');$jogo.angleCueBtn.classList.remove('active');
+    $jogo.angleCueBtn.setAttribute('aria-expanded','false');
+    if(wasOpen&&restoreFocus&&!$jogo.angleCueBtn.disabled)$jogo.angleCueBtn.focus?.({preventScroll:true});
+  };
+  $jogo.closeElevationModal=close;
+  reset.addEventListener('click',()=>{
+    if($jogo.isMoving||$jogo.gameOver||$jogo.turnLocked())return;
+    $jogo.cueElevation=0;$jogo.syncElevationUI();
+  });
+  confirm.addEventListener('click',()=>close());
+  modal.addEventListener('click',e=>{if(e.target===modal)close();});
+  modal.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
+    if(e.key==='Tab'){
+      const items=[$jogo.closeAnglePopoverBtn,$jogo.elevationSlider,reset,confirm].filter(x=>!x.disabled);
+      if(items.length&&((e.shiftKey&&document.activeElement===items[0])||(!e.shiftKey&&document.activeElement===items[items.length-1]))){
+        e.preventDefault();items[e.shiftKey?items.length-1:0].focus?.();
+      }
+    }
+  });
+  // Fecha se a conexão sair, o menu abrir, ou os controles forem bloqueados.
+  if(typeof MutationObserver!=='undefined'){
+    const observer=new MutationObserver(()=>{
+      if($jogo.angleCueBtn.disabled||!$jogo.startScreen.classList.contains('hidden'))close(false);
+    });
+    observer.observe($jogo.angleCueBtn,{attributes:true,attributeFilter:['disabled']});
+    observer.observe($jogo.startScreen,{attributes:true,attributeFilter:['class']});
+  }
+}
+
 export function vincularControles() {
+      prepareElevationModal();
       $jogo.heldDir = null;
       $jogo.cuePrev.addEventListener('click',()=>cycleCue(-1));
       $jogo.cueNext.addEventListener('click',()=>cycleCue(1));
@@ -299,6 +360,10 @@ export function vincularControles() {
         }
       });
       window.addEventListener('keydown', e => {
+        if (!$jogo.anglePopover.classList.contains('hidden')) {
+          if(e.key==='Escape'){e.preventDefault();$jogo.closeElevationModal();}
+          return;
+        }
         if (e.key === 'Escape' && !$jogo.turnLocked() && ($jogo.stickDrag || $jogo.shotPower > 0)) {
           e.preventDefault();
           $jogo.resetPowerControl();
@@ -334,9 +399,7 @@ export function vincularControles() {
       $jogo.bigSpinBall.addEventListener('pointercancel', () => { $jogo.draggingBigSpin = false; });
       $jogo.openSpinModalBtn.addEventListener('click', () => {
         if ($jogo.isMoving || $jogo.gameOver || $jogo.turnLocked()) return;
-        $jogo.anglePopover.classList.add('hidden');
-        $jogo.angleCueBtn.classList.remove('active');
-        $jogo.angleCueBtn.setAttribute('aria-expanded','false');
+        $jogo.closeElevationModal(false);
         $jogo.spinModal.classList.remove('hidden');
       });
       $jogo.closeSpinModalBtn.addEventListener('click', () => $jogo.spinModal.classList.add('hidden'));
@@ -349,17 +412,16 @@ export function vincularControles() {
       });
       $jogo.angleCueBtn.addEventListener('click', () => {
         if ($jogo.isMoving || $jogo.gameOver || $jogo.turnLocked()) return;
-        const willOpen = $jogo.anglePopover.classList.contains('hidden');
-        $jogo.anglePopover.classList.toggle('hidden', !willOpen);
-        $jogo.angleCueBtn.classList.toggle('active', willOpen);
-        $jogo.angleCueBtn.setAttribute('aria-expanded', String(willOpen));
-        if (willOpen) $jogo.syncElevationUI();
+        if(!$jogo.anglePopover.classList.contains('hidden')){$jogo.closeElevationModal();return;}
+        $jogo.spinModal.classList.add('hidden');
+        $jogo.heldDir=null;if($jogo.stickDrag)$jogo.cancelStickDrag();$jogo.clearAimPointer();$jogo.setAimingState(false);
+        $jogo.anglePopover.classList.remove('hidden');
+        $jogo.angleCueBtn.classList.add('active');
+        $jogo.angleCueBtn.setAttribute('aria-expanded','true');
+        $jogo.syncElevationUI();
+        $jogo.elevationSlider.focus?.({preventScroll:true});
       });
-      $jogo.closeAnglePopoverBtn.addEventListener('click', () => {
-        $jogo.anglePopover.classList.add('hidden');
-        $jogo.angleCueBtn.classList.remove('active');
-        $jogo.angleCueBtn.setAttribute('aria-expanded', 'false');
-      });
+      $jogo.closeAnglePopoverBtn.addEventListener('click', () => $jogo.closeElevationModal());
       $jogo.elevationSlider.addEventListener('input', () => {
         if ($jogo.isMoving || $jogo.turnLocked()) return;
         $jogo.cueElevation = Number($jogo.elevationSlider.value);
