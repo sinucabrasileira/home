@@ -29,21 +29,20 @@ export function removeLowestOpponentBalls(opponent, count) {
         return removed;
       }
 
-export function checkParImparWin() {
-        for (const player of [1, 2]) {
-          const parity = $jogo.playerParity[player];
-          if (!parity) continue;
-          const groupLeft = $jogo.getRemainingGroupBalls(player).length;
-          if (groupLeft === 0 && $jogo.penaltyBall && $jogo.penaltyBall.pocketed) {
-            $jogo.endGame(
-              player,
-              `${$jogo.playerName(player)} (${parity === 'even' ? 'Pares' : 'Ímpares'}) encaçapou todas as suas bolas e a Bola 1 para vencer!`,
-              true
-            );
-            return true;
-          }
-        }
-        return false;
+// A Bola 1 é compartilhada. A vitória pertence ao autor da tacada
+// legal, jamais ao primeiro jogador encontrado sem bolas do grupo.
+export function checkParImparWin(shooter, penaltyCount = 0) {
+        if (![1, 2].includes(shooter) ||
+            !$jogo.pocketedThisTurn.some(b => b.isPenalty) ||
+            !$jogo.penaltyBall?.pocketed || penaltyCount !== 0) return false;
+        const parity = $jogo.playerParity[shooter];
+        if (!parity || $jogo.getRemainingGroupBalls(shooter).length !== 0) return false;
+        $jogo.endGame(
+          shooter,
+          `${$jogo.playerName(shooter)} (${parity === 'even' ? 'Pares' : 'Ímpares'}) encaçapou todas as suas bolas e a Bola 1 para vencer!`,
+          true
+        );
+        return true;
       }
 
 export function resolveOpenParity(numberedPocketed, penaltyPocketed) {
@@ -129,6 +128,19 @@ export function evaluateParImparTurn(otherPlayer) {
           }
         }
 
+        // Resolve o encaçape real do castigo antes de retirar bolas como
+        // punição. Uma Bola 1 encaçapada com falta não pode dar vitória
+        // ao autor da tacada nem deixar a mesa sem a bola final.
+        if (penaltyPocketed) {
+          if ($jogo.checkParImparWin($jogo.currentPlayer, penaltyCount)) return;
+          $jogo.endGame(
+            otherPlayer,
+            `${$jogo.playerName($jogo.currentPlayer)} encaçapou a Bola 1 (castigo) com falta e perdeu o jogo!`,
+            false
+          );
+          return;
+        }
+
         if (penaltyCount > 0 && oppParity) {
           const removedIds = $jogo.removeLowestOpponentBalls(otherPlayer, penaltyCount);
 
@@ -163,8 +175,6 @@ export function evaluateParImparTurn(otherPlayer) {
             ? penaltyMsg.split('!')[0] + '! Mesa a definir; vez do J' + otherPlayer + '.'
             : penaltyMsg, 3000);
         }
-
-        if ($jogo.checkParImparWin()) return;
 
         const myGroupLeftAfter = $jogo.getRemainingGroupBalls($jogo.currentPlayer).length;
         const scoredOwn = Boolean(myParity && numberedPocketed.some(b => $jogo.matchesParity(b, myParity)));
