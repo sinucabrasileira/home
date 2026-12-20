@@ -1,6 +1,6 @@
 // A apresentação não escolhe a lógica do jogo: revela o adversário já sorteado.
 import { jogo } from './estado.js';
-import { botPlayers, botProfile, setBotAvatar } from './bot-perfis.js';
+import { botPlayers, botProfile, setBotAvatar, preloadAvatar, avatarStatus, paintReelAvatar } from './bot-perfis.js';
 import { account } from './contas.js';
 import { seriesLabel } from './series.js';
 import { botEntry, creditBalance } from './creditos.js';
@@ -56,8 +56,7 @@ export function showConfronto({kind,left,right,roster=[],label,stake=0,onPresent
   get('confrontoPrize').textContent=stake?((stake*2).toLocaleString('pt-BR')+' fichas'):'Sem aposta';
   get('confrontoProgress').style.width='0%';
   setPortrait('Left',left);
-  // Prefetch before cycling the catalog, without waiting for broken photos.
-  if(rolling)for(const p of roster){if(p.foto){const img=new Image();img.src=p.foto;}}
+  for(const p of [left,right,...roster])preloadAvatar(p);
   function reveal(){
     if(run!==token)return;
     setPortrait('Right',right);
@@ -76,15 +75,49 @@ export function showConfronto({kind,left,right,roster=[],label,stake=0,onPresent
   screen.setAttribute('data-phase','rolling');
   get('confrontoRightRole').textContent='Sorteando…';
   get('confrontoStatus').textContent='Procurando adversário…';
-  // Movimento progressivamente mais lento; a revelação usa o sorteio único do menu.
+  // A janela tem dois quadros por passo: o anterior sai pelo topo e o
+  // próximo entra por baixo, com desfoque nas etapas mais rápidas.
   const delays=[105,110,120,135,155,185,225,275,335,410];
-  let index=Math.floor(Math.random()*roster.length),step=0;
+  let index=Math.floor(Math.random()*roster.length),step=0,previous=null,waits=0;
+  const frame=person=>{
+    const cell=make('div','confronto-reel-cell');
+    if(person&&(avatarStatus(person)==='ready'||avatarStatus(person)==='missing'||avatarStatus(person)==='error')){
+      paintReelAvatar(cell,person);
+    }else cell.appendChild(make('div','confronto-reel-placeholder'));
+    return cell;
+  };
+  function slide(next,ms){
+    const portrait=get('confrontoRight');
+    const strip=make('div','confronto-reel-strip'+(ms<200?' is-fast':''));
+    strip.style.animationDuration=ms+'ms';
+    strip.appendChild(frame(previous));strip.appendChild(frame(next));
+    // Nunca reutiliza um callback de foto pendente de outro confronto.
+    setBotAvatar(portrait,null);portrait.textContent='';portrait.appendChild(strip);
+    previous=next;
+  }
   function tick(){
     if(run!==token)return;
-    setPortrait('Right',roster[index++%roster.length]);
-    get('confrontoProgress').style.width=(8+step*8)+'%';
-    if(step===delays.length){reveal();return;}
-    timer=setTimeout(tick,delays[step++]);
+    const ready=roster.filter(p=>avatarStatus(p)==='ready');
+    // Com fotos configuradas, gira somente retratos prontos; na primeira
+    // carga sem fotos ainda usa as faixas verdes, nunca iniciais piscando.
+    const pool=ready.length?ready:roster.every(p=>!p.foto)?roster:[];
+    if(step<delays.length-1){
+      const next=pool.length?pool[index++%pool.length]:null,ms=delays[step++];
+      slide(next,ms);
+      get('confrontoRightName').textContent=ms>=225&&next?next.nome:'';
+      get('confrontoProgress').style.width=(8+step*8)+'%';
+      timer=setTimeout(tick,ms);return;
+    }
+    // Dá tempo extra à FOTO do jogador já sorteado, sem alterar o sorteio
+    // e sem travar o fluxo quando o arquivo falhar ou a rede estiver lenta.
+    if(avatarStatus(right)==='pending'&&waits++<12){
+      get('confrontoStatus').textContent='Carregando retrato…';
+      slide(pool.length?pool[index++%pool.length]:null,275);
+      timer=setTimeout(tick,275);return;
+    }
+    slide(right,410);get('confrontoRightName').textContent=right?.nome||'Adversário';
+    get('confrontoProgress').style.width='96%';
+    timer=setTimeout(reveal,410);
   }
   tick();
 }
