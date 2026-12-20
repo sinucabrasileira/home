@@ -1,6 +1,6 @@
 // Sinalização PeerJS, convites, sincronização e revanche.
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
-import { localPortrait, safePeerPhoto, onlineConfrontoReady, renderConfirmationCard } from './confronto.js';
+import { localPortrait, safePeerPhoto, onlineConfrontoReady, renderConfirmationCard, showMatchConfirmation, currentMatchTerms, cancelConfronto } from './confronto.js';
 import { jogo as $jogo } from './estado.js';
 import { target, TARGETS, resetSeries, pendingSeries, seriesLabel } from './series.js';
 import { botEntry, creditBalance, validOnlineStake, canAffordOnlineStake, reserveOnlineEntry, commitOnlineEntry, refundOnlineEntry, settleOnlineEntry, isOnlineReserved } from './creditos.js';
@@ -52,6 +52,7 @@ function stakeTerms(stake){
 }
 
 export function closeConnection(graceful=false) {
+        if($jogo.matchType==='online'&&$jogo.confrontoActive)cancelConfronto();
         const refunded=refundOnlineEntry();
         resetOpponentPreview();
         clearTimeout($jogo.netTimeout);
@@ -282,14 +283,14 @@ export function receivePeer(d) {
           if($jogo.isMoving || ($jogo.netWaiting && !$jogo.netRematch)) { $jogo.netMatchSend('rematch-no'); return; }
           if($jogo.confrontoActive){$jogo.netMatchSend('rematch-no');return;}
           if(($jogo.seriesTarget>1||$jogo.onlineStake>0)&&!$jogo.gameOver){$jogo.netMatchSend('rematch-no');return;}
-          const agreed=pendingSeries() || $jogo.netRematch || window.confirm($jogo.playerName($jogo.netPlayer===1?2:1)+' solicitou uma nova partida com as mesmas condições. '+stakeTerms($jogo.onlineStake||0)+'. Aceitar?');
-          if(!agreed) { $jogo.netMatchSend('rematch-no'); return; }
-          if($jogo.seriesFinished&&!reserveOnlineEntry($jogo.onlineStake)){
-            $jogo.netMatchSend('rematch-no');$jogo.showToast('Saldo insuficiente para a revanche.');return;
-          }
-          $jogo.netRematch=true; $jogo.updateHUD();
-          $jogo.netTimer(90000,()=>$jogo.netLost('O pedido de nova partida expirou.'));
-          if($jogo.netRole==='host') $jogo.restartOnlineHost(); else $jogo.netMatchSend('rematch-yes');
+          if(pendingSeries()||$jogo.netRematch){acceptOnlineRematch();return;}
+          const c=$jogo.netConn,match=$jogo.netMatch;
+          const valid=()=>($jogo.netConn===c&&$jogo.netMatch===match&&$jogo.netActive&&!!c?.open&&!$jogo.netRematch);
+          const refuse=()=>{if(valid()){clearTimeout($jogo.netTimeout);$jogo.netMatchSend('rematch-no');}};
+          showMatchConfirmation({...currentMatchTerms(),title:'Pedido de revanche',acceptLabel:'Aceitar',backLabel:'Recusar',
+            note:'O adversário solicitou uma nova disputa com as mesmas condições.',
+            valid,onCancel:refuse,onConfirm:()=>{acceptOnlineRematch();}});
+          $jogo.netTimer(85000,()=>{if(valid()){cancelConfronto();refuse();}});
           return;
         }
         if(d.type==='rematch-yes' && $jogo.netRole==='host' && $jogo.netRematch) { $jogo.restartOnlineHost(); return; }
@@ -403,26 +404,57 @@ export function resignOnline(){
         }
       }
 
+function acceptOnlineRematch(){
+        if(!$jogo.netActive||!$jogo.netConn?.open)return;
+        if($jogo.seriesFinished&&!reserveOnlineEntry($jogo.onlineStake)){
+          clearTimeout($jogo.netTimeout);$jogo.netMatchSend('rematch-no');$jogo.showToast('Saldo insuficiente para a revanche.');return;
+        }
+        $jogo.netRematch=true;$jogo.updateHUD();
+        $jogo.netTimer(90000,()=>$jogo.netLost('O pedido de nova partida expirou.'));
+        if($jogo.netRole==='host')$jogo.restartOnlineHost();else $jogo.netMatchSend('rematch-yes');
+}
+function sendOnlineRematch(){
+        if(!$jogo.netActive||!$jogo.netConn?.open||$jogo.isMoving||$jogo.netWaiting||$jogo.netRematch)return;
+        if($jogo.seriesFinished&&!reserveOnlineEntry($jogo.onlineStake||0)){
+          $jogo.showToast('Saldo insuficiente para a revanche.');return false;
+        }
+        $jogo.netRematch=true;$jogo.updateHUD();
+        if(!$jogo.netMatchSend('rematch-offer'))return;
+        $jogo.showToast('Aguardando o adversário aceitar a nova partida.',4500);
+        $jogo.netTimer(90000,()=>$jogo.netLost('O pedido de nova partida expirou.'));
+        return true;
+}
 export function requestRestart() {
         if($jogo.confrontoActive)return;
         if(($jogo.seriesTarget>1||$jogo.matchType==='online'&&$jogo.onlineStake>0)&&!$jogo.gameOver)return;
         if($jogo.matchType==='bot'){
           if(pendingSeries()){nextSeriesRound();return;}
-          const stake=botEntry();
-          if(creditBalance()<stake){$jogo.showToast('Saldo insuficiente para a nova partida.',3500);return;}
-          const msg=$jogo.gameOver?`Nova partida por ${stake} créditos?`:`Reiniciar encerra a partida atual sem devolver a entrada. Iniciar outra por ${stake} créditos?`;
-          if(window.confirm(msg))$jogo.launchMatch('bot');
+          const balls=$jogo.balls,gameOver=$jogo.gameOver;
+          showMatchConfirmation({...currentMatchTerms(),
+            title:gameOver?'Jogar novamente':'Reiniciar partida',
+            acceptLabel:'Confirmar partida',backLabel:'Voltar',
+            note:gameOver?'Nova nega contra o mesmo adversário.':'Reiniciar encerra a partida atual sem devolver a entrada.',
+            valid:()=>($jogo.matchType==='bot'&&$jogo.balls===balls&&$jogo.gameOver===gameOver),
+            onConfirm:()=>$jogo.launchMatch('bot',{skipIntro:true})
+          });
           return;
         }
-        if($jogo.matchType!=='online') { if(pendingSeries())nextSeriesRound();else{resetSeries();$jogo.initGame();} return; }
-        if(!$jogo.netActive || !$jogo.netConn?.open || $jogo.isMoving || $jogo.netWaiting || $jogo.netRematch) return;
-        if($jogo.seriesFinished){
-          const stake=$jogo.onlineStake||0;
-          if(stake>0&&!window.confirm('Nova nega por '+stake+' fichas de cada jogador?'))return;
-          if(!reserveOnlineEntry(stake)){$jogo.showToast('Saldo insuficiente para a revanche.');return;}
+        if($jogo.matchType!=='online'){
+          if(pendingSeries()){nextSeriesRound();return;}
+          if(!$jogo.gameOver){resetSeries();$jogo.initGame();return;}
+          const balls=$jogo.balls;
+          showMatchConfirmation({...currentMatchTerms(),title:'Jogar novamente',acceptLabel:'Confirmar partida',
+            requireFunds:false,valid:()=>($jogo.matchType==='local'&&$jogo.balls===balls&&$jogo.gameOver),
+            onConfirm:()=>{resetSeries();$jogo.initGame();}});
+          return;
         }
-        $jogo.netRematch=true; $jogo.updateHUD(); if(!$jogo.netMatchSend('rematch-offer'))return; $jogo.showToast('Aguardando o adversário aceitar a nova partida.',4500);
-        $jogo.netTimer(90000,()=>$jogo.netLost('O pedido de nova partida expirou.'));
+        if(!$jogo.netActive||!$jogo.netConn?.open||$jogo.isMoving||$jogo.netWaiting||$jogo.netRematch)return;
+        if(pendingSeries()||!$jogo.seriesFinished){sendOnlineRematch();return;}
+        const c=$jogo.netConn,match=$jogo.netMatch;
+        showMatchConfirmation({...currentMatchTerms(),title:'Solicitar revanche',acceptLabel:'Enviar pedido',backLabel:'Voltar',
+          note:'O adversário também deverá aceitar a nova disputa.',
+          valid:()=>($jogo.netConn===c&&$jogo.netMatch===match&&$jogo.netActive&&!!c?.open&&!$jogo.netRematch&&$jogo.gameOver&&$jogo.seriesFinished),
+          onConfirm:sendOnlineRematch});
       }
 
 function nextSeriesRound(){
