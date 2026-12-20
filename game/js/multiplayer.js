@@ -1,3 +1,4 @@
+import { MAX_CUE_ELEVATION } from './limites.js';
 // Sinalização PeerJS, convites, sincronização e revanche.
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
 import { localPortrait, safePeerPhoto, onlineConfrontoReady, renderConfirmationCard, showMatchConfirmation, currentMatchTerms, cancelConfronto } from './confronto.js';
@@ -270,7 +271,7 @@ export function receivePeer(d) {
         if(d.type==='shot-start' && $jogo.netRole==='guest' && d.seq===$jogo.netSeq+1 && $jogo.validShot(d.shot)) {
           clearTimeout($jogo.netTimeout);
           $jogo.netSeq=d.seq; $jogo.netWaiting=true;
-          $jogo.loadShot(d.shot); $jogo.remoteBreakVariation=d.variation;
+          $jogo.loadShot(d.shot);
           $jogo.shoot(true); 
           $jogo.netTimer(90000,()=>$jogo.netLost('A partida deixou de receber atualizações.'));
           return;
@@ -374,7 +375,7 @@ export function shotPacket() { return {cueId:cueProfile().id,cueX:$jogo.cueBall.
 export function validShot(s) {
         const profile=s && cueById(s.cueId);
         return !!profile && ['aimAngle','spinX','spinY','cueElevation','shotPower','cueX','cueY'].every(k=>Number.isFinite(s[k])) &&
-          Math.abs(s.aimAngle)<100000 && Math.hypot(s.spinX,s.spinY)<=profile.spinLimit+0.001 && s.cueElevation>=0 && s.cueElevation<=60 &&
+          Math.abs(s.aimAngle)<100000 && Math.hypot(s.spinX,s.spinY)<=profile.spinLimit+0.001 && s.cueElevation>=0 && s.cueElevation<=MAX_CUE_ELEVATION &&
           s.shotPower>0 && s.shotPower<=1 &&
           (placementEntitled()?legalCuePosition(s.cueX,s.cueY):Math.hypot(s.cueX-$jogo.cueBall.x,s.cueY-$jogo.cueBall.y)<0.001);
       }
