@@ -1,5 +1,6 @@
 // Placar, avisos, menu durante partida, confirmações, redimensionamento e tela cheia.
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
+import { showMatchConfirmation, currentMatchTerms } from './confronto.js';
 import { jogo as $jogo } from './estado.js';
 import { tally, pendingSeries, scoreLabel, seriesLabel } from './series.js';
 import { syncPlacementUI } from './reposicao.js';
@@ -114,6 +115,7 @@ export function updateHUD() {
           group.textContent=parity==='even'?'Pares':parity==='odd'?'Ímpares':'';
         }
         $jogo.modalRestartBtn.textContent=pendingSeries()?'Próxima partida':'Jogar novamente';
+        $jogo.modalMenuBtn.textContent='Sair da mesa';
         const restartDisabled = ($jogo.matchType==='online'&&($jogo.onlineStake||0)>0&&!$jogo.gameOver) || ($jogo.seriesTarget>1 && !$jogo.gameOver) || ($jogo.matchType==='bot' && !pendingSeries() && creditBalance()<botEntry()) || $jogo.matchType==='online' && (!$jogo.netActive || $jogo.isMoving || $jogo.netWaiting || $jogo.netRematch || ($jogo.seriesFinished&&creditBalance()<($jogo.onlineStake||0)));
         if ($jogo.restartBtn) $jogo.restartBtn.disabled = restartDisabled;
         $jogo.modalRestartBtn.disabled = restartDisabled;
@@ -347,8 +349,16 @@ export function vincularInterfacePartida() {
       $jogo.menuBtn?.addEventListener('click', $jogo.openModeSelection);
       $jogo.modalRestartBtn.addEventListener('click', $jogo.requestRestart);
       $jogo.modalMenuBtn.addEventListener('click',()=>{
-        if(pendingSeries()&&!window.confirm('Sair agora abandona a nega em andamento. Deseja sair?'))return;
-        $jogo.openModeSelection();
+        if($jogo.confrontoActive)return;
+        const balls=$jogo.balls,match=$jogo.netMatch,type=$jogo.matchType;
+        const pending=pendingSeries();
+        showMatchConfirmation({...currentMatchTerms(),
+          title:'Sair da mesa?',acceptLabel:'Sair da mesa',backLabel:'Voltar',
+          requireFunds:false,entryLabel:'Aposta da nega',prizeLabel:'Prêmio total da nega',
+          note:pending?'A nega ainda está em andamento. Se sair, você abandonará a disputa.':'A disputa já foi encerrada. Sair não gera uma nova aposta.',
+          valid:()=>($jogo.gameOver&&$jogo.balls===balls&&$jogo.netMatch===match&&$jogo.matchType===type),
+          onConfirm:()=>{$jogo.openModeSelection();}
+        });
       });
       $jogo.mobileLayout = matchMedia('(pointer:coarse) and (orientation:landscape)');
       $jogo.banner = document.querySelector('.elegant-banner');
