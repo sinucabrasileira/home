@@ -1,6 +1,6 @@
 // Estado compartilhado, preparação e reinicialização das partidas.
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
-import { clearPlacementMode } from './reposicao.js';
+import { clearPlacementMode, legalCuePosition } from './reposicao.js';
 import { resetOpponentPreview } from './adversario.js';
 export const jogo = Object.create(null);
 const $jogo = jogo;
@@ -13,7 +13,6 @@ export function initGame() {
         $jogo.botAimPlan=null;
         $jogo.cuePlacementAfterScratch=false;
         $jogo.openingShot = true;
-        $jogo.remoteBreakVariation = null;
         clearTimeout($jogo.botThinkTimer);
         $jogo.resetPowerControl();
         $jogo.cancelStickDrag();
@@ -39,8 +38,14 @@ export function initGame() {
         $jogo.cueBall = $jogo.createCueBall();
         $jogo.balls = [$jogo.cueBall];
 
-        const apexX = $jogo.PLAY_X + $jogo.PLAY_W * 0.70;
-        const apexY = $jogo.PLAY_Y + $jogo.PLAY_H * 0.5;
+        const random=$jogo.rackRandom();
+        // A montagem varia antes de a mira aparecer. Bolinho mantém o
+        // espaçamento do triângulo (as três bolas não podem se sobrepor).
+        // Contra bot, o Bolinho exige uma microvariação menor para conservar
+        // as defesas calibradas, especialmente a saída de bico na mesa dura.
+        const rackJitter=$jogo.gameMode==='bolinho'?($jogo.matchType==='bot'?.035:.35):1.25;
+        const apexX = $jogo.PLAY_X + $jogo.PLAY_W * 0.70+(random()-.5)*2*rackJitter;
+        const apexY = $jogo.PLAY_Y + $jogo.PLAY_H * 0.5+(random()-.5)*2*rackJitter;
         const gap = $jogo.BALL_R * 2 + 0.25;
 
         if ($jogo.gameMode === 'bolinho') {
@@ -72,7 +77,6 @@ export function initGame() {
           $jogo.balls.push($jogo.penaltyBall);
 
           const triangleBalls = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
-          const random = $jogo.rackRandom();
           for (let i = triangleBalls.length - 1; i > 0; i--) {
             const j = Math.floor(random() * (i + 1));
             [triangleBalls[i], triangleBalls[j]] = [triangleBalls[j], triangleBalls[i]];
@@ -104,6 +108,11 @@ export function initGame() {
           $jogo.showToast('Mesa aberta: uma única paridade na tacada define seu grupo. Se caírem pares e ímpares, continua a definir!', 4200);
         }
 
+        // Poucos pixels lógicos para cada lado, sempre dentro da região
+        // permitida. A posição sorteada já é a posição real da mira.
+        const cue=$jogo.cueBall;
+        const nx=cue.x+(random()-.5)*3.2,ny=cue.y+(random()-.5)*3.2;
+        if(legalCuePosition(nx,ny)){cue.x=nx;cue.y=ny;}
         $jogo.aimAngle = 0;
         $jogo.resetShotModifiersAfterShot();
         $jogo.syncPowerUI();
@@ -124,7 +133,6 @@ export function iniciarTipoPartida() {
 export function iniciarEstadoPartida() {
       $jogo.balls = [];
       $jogo.openingShot = true;
-      $jogo.remoteBreakVariation = null;
       $jogo.cueBall = null;
       $jogo.penaltyBall = null;
       $jogo.playerParity = { 1: null, 2: null };
