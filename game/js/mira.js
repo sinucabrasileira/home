@@ -1,7 +1,7 @@
 // Previsão de trajetória, raios, direção da mira e arraste na mesa.
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
 import { jogo as $jogo } from './estado.js';
-import { railBounce } from './fisica.js';
+import { railBounce, cueLaunch, advanceCueRoll } from './fisica.js';
 import { cueProfile } from './tacos.js';
 import { placementPointerDown, placementPointerMove, placementPointerEnd } from './reposicao.js';
 
@@ -10,7 +10,7 @@ export function rayCircle(ox, oy, dx, dy, cx, cy, r) {
         const projection = fx * dx + fy * dy;
         const c = fx * fx + fy * fy - r * r;
         const disc = projection * projection - c;
-        if (disc < 0 || projection >= 0) return Infinity;
+        if (disc <= 0 || projection >= 0) return Infinity;
         return Math.max(0, -projection - Math.sqrt(disc));
       }
 
@@ -128,10 +128,70 @@ function appendRailPreview(guide, initialSpeed, frames, remainingCurve = 0) {
         return guide;
       }
 
+// Para massê com giro contrário, a velocidade muda de sinal mesmo sem
+// tocar uma bola. Integra a mesma fricção por subpasso da física real.
+// A linha termina no primeiro contato/caçapa, ou no repouso da branca.
+function masseGuide(power){
+        const {curveRate,...motion}=cueLaunch($jogo.aimAngle,power);
+        const b={...$jogo.cueBall,...motion};
+        let rate=curveRate,path=[],x=b.x,y=b.y,dx=Math.cos($jogo.aimAngle),dy=Math.sin($jogo.aimAngle);
+        const targets=$jogo.balls.filter(o=>!o.isCue&&!o.pocketed);
+        for(let frame=0;frame<1000;frame++){
+          const subSteps=Math.max(8,Math.ceil(Math.hypot(b.vx,b.vy)/(b.r*.13)));
+          if(Math.abs(rate)>.00005){
+            const c=Math.cos(rate),sn=Math.sin(rate),vx=b.vx,vy=b.vy;
+            b.vx=vx*c-vy*sn;b.vy=vx*sn+vy*c;rate*=$jogo.CURVE_DECAY;
+          }
+          for(let n=0;n<subSteps;n++){
+            advanceCueRoll(b,1/subSteps,true);
+            const speed=Math.hypot(b.vx,b.vy),dist=speed/subSteps;
+            if(dist<1e-10)continue;
+            dx=b.vx/speed;dy=b.vy/speed;
+            // Só precisa testar a tabela quando o pequeno segmento está
+            // próximo do contorno; as bolas-alvo são fixas até o contato.
+            const margin=b.r+dist+96;
+            let table={t:Infinity,type:'rail',normal:null};
+            if(b.x<$jogo.PLAY_X+margin||b.x>$jogo.PLAY_X+$jogo.PLAY_W-margin||
+                b.y<$jogo.PLAY_Y+margin||b.y>$jogo.PLAY_Y+$jogo.PLAY_H-margin)
+              table=$jogo.traceTable(b.x,b.y,dx,dy,b.r,speed);
+            let t=table.t,type=table.type,hitBall=null;
+            for(const o of targets){
+              if(Math.abs(o.x-b.x)>b.r+o.r+dist||Math.abs(o.y-b.y)>b.r+o.r+dist)continue;
+              const root=$jogo.rayCircle(b.x,b.y,dx,dy,o.x,o.y,b.r+o.r);
+              if(root<t){t=root;type='ball';hitBall=o;}
+            }
+            if(t<=dist){
+              x=b.x+dx*t;y=b.y+dy*t;path.push({x,y});
+              return appendRailPreview({x,y,path,type,hitBall,arrivalSpeed:speed,normal:table.normal,dx,dy,ideal:null},Math.hypot(motion.vx,motion.vy),frame+1,rate);
+            }
+            b.x+=dx*dist;b.y+=dy*dist;
+          }
+          // Guarda pontos a cada frame para mostrar também o retorno e a curva.
+          x=b.x;y=b.y;path.push({x,y});
+          const speed=Math.hypot(b.vx,b.vy),next=$jogo.nextRollSpeed(speed);
+          const rolling=Math.hypot(b.rollEffectX-b.vx,b.rollEffectY-b.vy)<.04;
+          if(next<$jogo.STOP_SPEED){
+            b.vx=b.vy=0;
+            if(rolling||Math.hypot(b.rollEffectX,b.rollEffectY)<=.04)break;
+          }else{
+            b.vx*=next/speed;b.vy*=next/speed;
+            if(rolling){b.rollEffectX=b.vx;b.rollEffectY=b.vy;}
+          }
+        }
+        return {x,y,path,type:'stop',hitBall:null,arrivalSpeed:0,dx,dy,ideal:null};
+      }
+
 export function getAimGuide() {
-        const key = [cueProfile().id,$jogo.aimAngle, $jogo.spinX, $jogo.spinY, $jogo.cueElevation, $jogo.shotPower, ...$jogo.balls.map(b => [b.x, b.y, b.pocketed].join(','))].join('|');
+        const key = [$jogo.tableDifficulty,cueProfile().id,$jogo.aimAngle, $jogo.spinX, $jogo.spinY, $jogo.cueElevation, $jogo.shotPower, ...$jogo.balls.map(b => [b.x, b.y, b.pocketed].join(','))].join('|');
         if (key === $jogo.guideKey && $jogo.guideMemo) return $jogo.guideMemo;
-        if ($jogo.shotPower === 0) {
+        // Enquanto não puxa o taco, uma força nominal permite ver a curva
+        // (não desenha uma falsa linha reta em tacada elevada).
+        const power=$jogo.shotPower||.65;
+        const motion=cueLaunch($jogo.aimAngle,power);
+        if(motion.masse){
+          $jogo.guideKey=key;return $jogo.guideMemo=masseGuide(power);
+        }
+        if ($jogo.shotPower === 0 && Math.abs(motion.curveRate)<.00005) {
           const ideal = $jogo.castAimRay();
           $jogo.guideKey = key;
           const guide = { ...ideal, path: [{ x: ideal.x, y: ideal.y }], arrivalSpeed: 0,
@@ -145,7 +205,7 @@ export function getAimGuide() {
           }
           return $jogo.guideMemo = guide;
         }
-        let x = $jogo.cueBall.x, y = $jogo.cueBall.y, a = $jogo.aimAngle, speed = $jogo.shotSpeed(), rate = $jogo.shotCurve();
+        let x = $jogo.cueBall.x, y = $jogo.cueBall.y, a = $jogo.aimAngle, speed = $jogo.shotSpeed(power), rate = $jogo.shotCurve(power);
         let path = [], type = 'stop', hitBall = null, arrivalSpeed = 0, normal = null, frames = 0;
         const initialSpeed = speed; 
         const straight = Math.abs(rate) < 0.00005;
