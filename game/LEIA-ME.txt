@@ -1,0 +1,21 @@
+SINUCA BRASILEIRA — ATUALIZAÇÃO DA CHAVE ESPELHADA
+
+Substitua os dois arquivos abaixo no projeto de competições que já está funcionando:
+  js/competicao-ui.js
+  css/competicoes.css
+
+Mantenha os demais arquivos (incluindo index.html, dados, imagens, motor da competição,
+física e rede). Não é necessário instalar dependências.
+
+Torneio: 4, 8, 16 ou 32 jogadores, divididos entre os dois lados da chave.
+Copa: o mesmo visual na fase mata-mata, com vagas a definir durante os grupos.
+Campeonato: a classificação de pontos corridos continua igual.
+A chave exibe as fases futuras, avatares, vencedores e placares, com o troféu
+e a final no centro. A disputa de terceiro lugar aparece abaixo quando definida.
+Em telas estreitas deslize a chave horizontalmente; os nomes longos podem aparecer
+abreviados por reticências (no desktop, passe o mouse para ver o nome completo).
+Após publicar no GitHub Pages, recarregue com Ctrl+F5.
+
+Testes automatizados: caminho das fases para todos os tamanhos, distribuição
+de 16 participantes na interface, competição offline e sala online simulada.
+A renderização visual em navegador não foi verificada nesta atualização.
