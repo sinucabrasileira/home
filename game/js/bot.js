@@ -4,6 +4,7 @@ import { jogo as $jogo } from './estado.js';
 import { railBounce, stepPhysics } from './fisica.js';
 import { cueProfile } from './tacos.js';
 import { botProfile, iniciarCatalogoBots } from './bot-perfis.js';
+import { legalCuePosition, applyCuePosition } from './reposicao.js';
 
 // Traça a branca até o primeiro contato, incluindo as tabelas reais e
 // a perda de velocidade. Não movimenta bolas nem altera regras ou placar.
@@ -79,7 +80,9 @@ export function simulateBotShot(plan,deadline=Infinity){
   const saved=Object.fromEntries(keys.map(k=>[k,$jogo[k]]));
   try{
     $jogo.balls=saved.balls.map(b=>({...b,vx:0,vy:0,fall:null}));
-    $jogo.cueBall=$jogo.balls.find(b=>b.isCue);$jogo.penaltyBall=$jogo.balls.find(b=>b.isPenalty)||null;
+    $jogo.cueBall=$jogo.balls.find(b=>b.isCue);
+    if(plan.placement){$jogo.cueBall.x=plan.placement.x;$jogo.cueBall.y=plan.placement.y;}
+    $jogo.penaltyBall=$jogo.balls.find(b=>b.isPenalty)||null;
     $jogo.firstHitBall=null;$jogo.hitRailBeforeFirstBall=false;$jogo.pocketedThisTurn=[];$jogo.scratchThisTurn=false;
     $jogo.playSound=()=>{};$jogo.shotPower=plan.power;$jogo.spinX=plan.spinX||0;$jogo.spinY=plan.spinY||0;$jogo.cueElevation=plan.elevation||0;
     const cue=$jogo.cueBall,speed=$jogo.shotSpeed(),profile=cueProfile();
@@ -194,7 +197,68 @@ function ranked(plans,profile){
   const n=profile.id==='muito-facil'?3:profile.id==='facil'?2:1;
   return plans[Math.floor(Math.random()*Math.min(n,plans.length))];
 }
+// Aberturas calibradas com stepPhysics nas três mesas existentes.
+// Cada plano tem x/y de reposição LEGAL, ângulo, força normalizada e efeito.
+// A branca só é posicionada antes da tacada; depois tudo é física normal.
+// As duas primeiras defesas afinam e trazem a branca ao D / atrás do D;
+// as próximas procuram a tabela de trás / tabelas opostas.
+const BOLINHO_OPENINGS={
+  mole: [
+    [[292.1972835114226,209.9600132022053,0.2901493453429946,0.9512012771502137,0],[484.6965299253352,238.63611089996994,0.3788905854090093,0.9867591324076056,0]],
+    [[341.5275265146047,302.82587888278067,0.13661567681111228,0.6945599472057074,0],[512.0544752720743,446.2945290450007,-0.5580857430953184,0.9190620381664485,0]],
+    [[309.70076864175496,391.2915187461302,-0.06863099309487215,0.8432592018100433,0],[268.3389475043863,419.4821804398671,-0.11795275505765947,0.8807636971010826,0]],
+    [[268.2214313343167,420.47919538002463,-0.11845948934055539,0.8816814597654157,0],[272.57028683628886,419.9836155544966,-0.11946857627819898,0.8760465785727837,0]]
+  ],
+  media: [
+    [[484.6965299253352,238.63611089996994,0.3788905854090093,0.9867591324076056,0],[404.22069895174354,479.55353841371834,-0.481906107933968,0.9776066741067916,0]],
+    [[430.1371949084103,462.5164506705478,-0.4717818977703431,0.9494805452132596,0],[430.80897499695425,461.26833419222385,-0.46886297992068315,0.9508142503911629,0]],
+    [[428.32631000634285,463.2251473898068,-0.47087496254845496,0.9473310691399499,0],[88.38968738382682,360.2926961245015,-0.06091374294582621,0.9056000286834315,0]],
+    [[270.80971371624616,418.91066591423004,-0.11646885163154128,0.8808137458941899,0],[273.52668421026317,418.52253016494217,-0.11662662448327663,0.8822580217004754,0]]
+  ],
+  dura: [
+    [[484.6965299253352,238.63611089996994,0.3788905854090093,0.9867591324076056,0],[515.7480632940308,223.19128310382368,0.48704513631897095,0.9604666856761089,0]],
+    [[512.0544752720743,446.2945290450007,-0.5580857430953184,0.9190620381664485,0],[510.28638895042246,218.60417786985636,0.4854052562963781,0.9544717687292955,0]],
+    [[514.150662698038,219.5642381824553,0.4880973956486774,0.9572274652722291,0],[512.7409158971161,219.9704337278381,0.48033757395004906,0.9584145558913238,0]],
+    [[312.99402684904635,411.9973985981196,-0.11221130661590631,0.88397037391318,0],[271.7367911543697,419.0839796643704,-0.11719827804289433,0.8793170096469112,0]],
+    [[516.3646149283275,224.27838029507546,0.4845754240973485,0.9614090088912286,0]]
+  ]
+};
+function isBolinhoRack(){
+  const {PLAY_X:x,PLAY_Y:y,PLAY_W:w,PLAY_H:h,BALL_R:r}= $jogo;
+  const ax=x+w*.70,ay=y+h*.5,gap=r*2+.25;
+  const targets=$jogo.balls.filter(b=>!b.isCue&&!b.pocketed);
+  if(targets.length!==3)return false;
+  return targets.every(b=>{
+    const expected=b.id===1?[ax,ay]:b.id===2?[ax+gap*.88,ay-gap*.52]:b.id===3?[ax+gap*.88,ay+gap*.52]:null;
+    return expected&&Math.hypot(b.x-expected[0],b.y-expected[1])<.05;
+  });
+}
+export function chooseBolinhoOpening(){
+  if($jogo.gameMode!=='bolinho'||!$jogo.openingShot||!isBolinhoRack())return null;
+  const cue=$jogo.cueBall,apex=$jogo.balls.find(b=>b.id===1&&!b.isCue);
+  const burst={kind:'bolinho-estouro',angle:Math.atan2(apex.y-cue.y,apex.x-cue.x),power:1};
+  if($jogo.botLevel===1)return burst;
+  const level=Math.min(6,Math.max(2,$jogo.botLevel));
+  const table=BOLINHO_OPENINGS[$jogo.tableDifficulty]||BOLINHO_OPENINGS.mole;
+  const index=level===6&&$jogo.tableDifficulty==='dura'?4:Math.min(level-2,3);
+  const candidates=table[index];
+  // Sorteia entre as rotas previamente calibradas. Confere a reposição e
+  // o resultado com a física vigente, sem mexer nas bolas reais.
+  const first=Math.floor(Math.random()*candidates.length);
+  for(let i=0;i<candidates.length;i++){
+    const [x,y,angle,power,spinY]=candidates[(first+i)%candidates.length];
+    if(!legalCuePosition(x,y))continue;
+    const plan={kind:'bolinho-defesa',placement:{x,y},angle,power,spinY};
+    const r=simulateBotShot(plan);
+    if(r&&r.first&&!r.scratch&&!r.pocketed.length)return plan;
+  }
+  // Nunca força uma posição inválida. Se as dimensões forem alteradas,
+  // volta a calcular uma tacada comum em vez de arriscar uma defesa antiga.
+  return null;
+}
+
 export function chooseBotShot(){
+  const opening=chooseBolinhoOpening();if(opening)return opening;
   const profile=botProfile(),cue=$jogo.cueBall,candidates=groupBalls($jogo.balls,2);
   const allowed=new Set(candidates),acceptable=h=>h?.type==='ball'&&allowed.has(h.ball)&&h.cut>.065&&h.arrival>.09;
   const pots=[],direct=[],banks=[],fallback=[];
@@ -295,8 +359,11 @@ export function scheduleBotMoveIfNeeded() {
           const profile=botProfile(),skill=($jogo.botLevel-1)/5;
           $jogo.resetShotModifiersAfterShot();
           const choice=chooseBotShot();
-          let angle=choice.angle+(Math.random()-.5)*profile.error;
-          let power=$jogo.clamp(choice.power+(Math.random()-.5)*profile.forceError,.10,1);
+          const defensiveOpening=choice.kind==='bolinho-defesa';
+          const burstOpening=choice.kind==='bolinho-estouro';
+          if(defensiveOpening&&choice.placement)applyCuePosition(choice.placement.x,choice.placement.y);
+          let angle=choice.angle+(defensiveOpening||burstOpening?0:(Math.random()-.5)*profile.error);
+          let power=defensiveOpening||burstOpening?choice.power:$jogo.clamp(choice.power+(Math.random()-.5)*profile.forceError,.10,1);
           // Nos níveis avançados, não estrague uma rota legal com o
           // ruído aleatório de execução dos níveis iniciantes.
           if(profile.defense && choice.hit && !choice.elevation && choice.kind!=='tactical-foul'){
