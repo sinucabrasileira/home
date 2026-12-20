@@ -1,3 +1,4 @@
+import { MAX_CUE_ELEVATION } from './limites.js';
 // Prévias de movimento online. Não disparam a física nem alteram a vez.
 import { jogo as $jogo } from './estado.js';
 import { cueById, cueProfile, setCueForPlayer } from './tacos.js';
@@ -42,7 +43,7 @@ export function receiveAimPreview(d){
   const a=d.aim,profile=a&&cueById(a.cueId);
   if(!profile || !['aimAngle','spinX','spinY','cueElevation','shotPower','cueX','cueY'].every(k=>Number.isFinite(a[k])) ||
      Math.abs(a.aimAngle)>Math.PI+.001 || Math.hypot(a.spinX,a.spinY)>profile.spinLimit+.001 ||
-     a.cueElevation<0||a.cueElevation>60||a.shotPower<0||a.shotPower>1 ||
+     a.cueElevation<0||a.cueElevation>MAX_CUE_ELEVATION||a.shotPower<0||a.shotPower>1 ||
      typeof a.aiming!=='boolean'||typeof a.placing!=='boolean')return false;
   if(placementEntitled()){
     if(!legalCuePosition(a.cueX,a.cueY))return false;
