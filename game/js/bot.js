@@ -116,6 +116,215 @@ function directOpportunity(cue,targets,balls){
   }
   return best;
 }
+// Estratégia do Par ou Ímpar (mesa já definida). Trabalha com posições
+// previstas: nunca move bolas reais, não altera o castigo nem o placar.
+function mouthDistance(b){return Math.min(...$jogo.POCKETS.map(p=>Math.hypot(b.x-p.centerX,b.y-p.centerY)));}
+function mouthThreat(b,balls){
+  return !!b&&!b.isPenalty&&$jogo.POCKETS.some(p=>{
+    const d=Math.hypot(b.x-p.centerX,b.y-p.centerY);
+    return d<=80&&pathClear(b.x,b.y,p.centerX,p.centerY,b,balls.find(x=>x.isCue),balls);
+  });
+}
+function inside(x,y,r=$jogo.BALL_R){
+  return x>=$jogo.PLAY_X+r+.3&&x<=$jogo.PLAY_X+$jogo.PLAY_W-r-.3&&
+    y>=$jogo.PLAY_Y+r+.3&&y<=$jogo.PLAY_Y+$jogo.PLAY_H-r-.3;
+}
+// Mede a possibilidade de acertar a bola (inclusive pelos finos), não
+// apenas a possibilidade de encaçapá-la. Identifica quem faz a barreira.
+function defenseView(cue,targets,balls,ownIds,samples=7){
+  if(!targets.length)return {open:0,lanes:0,cover:0};
+  const ids=new Set(targets.map(b=>b.id));let open=0,lanes=0,cover=0;
+  for(const b of targets){
+    const d=Math.hypot(b.x-cue.x,b.y-cue.y);
+    if(d<cue.r+b.r-.1){open++;lanes+=1;continue;}
+    const a=Math.atan2(b.y-cue.y,b.x-cue.x),span=Math.asin(Math.min(.999,(b.r+cue.r)/d));
+    let visible=0,blocked=0;
+    for(let i=0;i<samples;i++){
+      const offset=.995*(2*i/(samples-1)-1);
+      const angle=a+span*offset,dx=Math.cos(angle),dy=Math.sin(angle);
+      const hit=$jogo.rayCircle(cue.x,cue.y,dx,dy,b.x,b.y,cue.r+b.r);
+      let t=hit,first=b;
+      for(const o of balls){
+        if(o.isCue||o.pocketed||o.id===b.id)continue;
+        const root=$jogo.rayCircle(cue.x,cue.y,dx,dy,o.x,o.y,cue.r+o.r);
+        if(root<t){t=root;first=o;}
+      }
+      if(!Number.isFinite(t))continue;
+      // Uma branca junto aos bicos pode não ter acesso nem à bola que
+      // parece livre num teste puramente geométrico.
+      const edge=Math.min(cue.x-$jogo.PLAY_X,$jogo.PLAY_X+$jogo.PLAY_W-cue.x,cue.y-$jogo.PLAY_Y,$jogo.PLAY_Y+$jogo.PLAY_H-cue.y);
+      if(edge<85&&$jogo.traceTable(cue.x,cue.y,dx,dy,cue.r,10).t<t)continue;
+      if(ids.has(first.id))visible++;else if(ownIds.has(first.id))blocked++;
+    }
+    if(visible)open++;
+    lanes+=visible/samples;cover+=blocked/samples;
+  }
+  return {open:open/targets.length,lanes:lanes/targets.length,cover:cover/targets.length};
+}
+function powerForTravel(distance,flight=0,transfer=1){
+  let lo=.015,hi=1;
+  function reach(p){
+    const speed=$jogo.speedAfterDistance($jogo.shotSpeed(p),flight);
+    return $jogo.rollingDistance(speed*transfer);
+  }
+  if(reach(1)<distance)return null;
+  for(let i=0;i<13;i++){const m=(lo+hi)/2;if(reach(m)<distance)lo=m;else hi=m;}
+  return hi;
+}
+function prepareMouthPlans(own,profile){
+  const cue=$jogo.cueBall,plans=[];
+  for(const b of own){
+    if(b.isPenalty)continue;
+    for(const p of $jogo.POCKETS){
+      const before=Math.hypot(b.x-p.centerX,b.y-p.centerY);
+      if(before<48||before>(profile.rails?620:250))continue;
+      // Três alvos perto da boca, sem obrigar a bola a atravessar o
+      // bico. Os deslocamentos laterais ajudam em ângulos fechados.
+      for(const shift of [0,-17,17]){
+        const depth=p.central?49:61;
+        const x=p.centerX+p.nx*depth+p.tx*shift,y=p.centerY+p.ny*depth+p.ty*shift;
+        if(!inside(x,y,b.r))continue;
+        const dx=x-b.x,dy=y-b.y,dist=Math.hypot(dx,dy);
+        if(dist<12)continue;
+        const nx=dx/dist,ny=dy/dist,gx=b.x-nx*(b.r+cue.r),gy=b.y-ny*(b.r+cue.r);
+        const ax=gx-cue.x,ay=gy-cue.y,flight=Math.hypot(ax,ay);
+        if(flight<1||!inside(gx,gy,cue.r)||!pathClear(cue.x,cue.y,gx,gy,cue,b)||!pathClear(b.x,b.y,x,y,b,cue))continue;
+        const cut=(ax*nx+ay*ny)/flight;
+        if(cut<(profile.rails?.23:.72))continue;
+        const angle=Math.atan2(ay,ax);
+        if($jogo.traceTable(b.x,b.y,nx,ny,b.r,5).t<dist-2)continue;
+        for(const offset of [0,-10,10]){
+          const power=powerForTravel(Math.max(8,dist+offset),flight,cut*.97);
+          if(power===null)continue;
+          const hit=traceBotShot(angle,power,0);
+          if(hit.ball!==b||hit.cut<.15)continue;
+          const score=flight*.15+dist*.14+(1-cut)*80+Math.abs(offset)*.55+Math.abs(shift)*.17;
+          plans.push({kind:'prepare-mouth',angle,power,hit,score,precise:true,preparedId:b.id});
+        }
+      }
+    }
+  }
+  plans.sort((a,b)=>a.score-b.score);
+  const first=[],rest=[],seen=new Set();
+  for(const p of plans){const k=p.angle.toFixed(3);if(seen.has(k))rest.push(p);else{seen.add(k);first.push(p);}}
+  return first.concat(rest);
+}
+function foulPlans(own,remaining,strong){
+  const cue=$jogo.cueBall,ownIds=new Set(own.map(b=>b.id)),plans=[],seen=new Set();
+  const X=$jogo.PLAY_X,Y=$jogo.PLAY_Y,W=$jogo.PLAY_W,H=$jogo.PLAY_H,R=cue.r;
+  const balls=$jogo.balls.filter(b=>!b.pocketed);
+  const rivalIds=new Set(remaining.map(b=>b.id));
+  const viewBalls=balls.filter(b=>b.isCue||b.isPenalty||ownIds.has(b.id)||rivalIds.has(b.id));
+  function add(x,y,bank=false){
+    if(!inside(x,y,R)||balls.some(b=>!b.isCue&&Math.hypot(b.x-x,b.y-y)<R+b.r+2))return;
+    const dx=x-cue.x,dy=y-cue.y,d=Math.hypot(dx,dy);if(d<12)return;
+    if(!bank&&!pathClear(cue.x,cue.y,x,y,cue,null))return;
+    const angle=Math.atan2(dy,dx),power=powerForTravel(d);
+    if(power===null)return;
+    const hit=traceBotShot(angle,power,0);if(hit.type!=='stop')return;
+    const key=[angle.toFixed(3),power.toFixed(3)].join('|');if(seen.has(key))return;seen.add(key);
+    const v=defenseView({...cue,x,y},remaining,viewBalls,ownIds);
+    const danger=directOpportunity({...cue,x,y},remaining,viewBalls.filter(b=>!b.isCue));
+    const distance=Math.min(...remaining.map(b=>Math.hypot(b.x-x,b.y-y)));
+    const edge=Math.min(x-X-R,X+W-R-x,y-Y-R,Y+H-R-y);
+    const score=v.open*250+v.lanes*220+danger*260-distance*.12+(strong?-v.cover*180:edge*.09);
+    plans.push({kind:'tactical-foul',angle,power,hit,score,precise:true,goal:{x,y}});
+  }
+  // Posicionamento direto em regiões seguras, sem acertar absolutamente
+  // nenhuma bola. Os pontos atrás das próprias bolas são priorizados.
+  for(const b of own.slice(0,5))for(const target of remaining.slice(0,5)){
+    const a=Math.atan2(b.y-target.y,b.x-target.x);
+    for(const da of [0,-.18,.18,-.4,.4])for(const distance of [R*2.2,R*3.4]){
+      if(!strong&&(da!==0||distance!==R*2.2))continue;
+      add(b.x+Math.cos(a+da)*distance,b.y+Math.sin(a+da)*distance);
+    }
+  }
+  for(const fx of [.025,.25,.50,.75,.975])for(const fy of [.04,.5,.96])add(X+W*fx,Y+H*fy);
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8;for(const d of [60,140,270])add(cue.x+Math.cos(a)*d,cue.y+Math.sin(a)*d);
+  }
+  plans.sort((a,b)=>a.score-b.score);
+  return plans;
+}
+// Estimativa rápida do ponto de repouso após uma batida de tabela. É
+// usada só para propor tacadas; a física completa valida o resultado.
+function projectedRest(x,y,vx,vy,r,rails=1){
+  for(let leg=0;leg<=rails;leg++){
+    const speed=Math.hypot(vx,vy);if(speed<$jogo.STOP_SPEED)return {x,y};
+    const dx=vx/speed,dy=vy/speed,dist=$jogo.rollingDistance(speed),hit=$jogo.traceTable(x,y,dx,dy,r,speed);
+    if(dist<hit.t)return {x:x+dx*dist,y:y+dy*dist};
+    x+=dx*hit.t;y+=dy*hit.t;
+    if(hit.type!=='rail'||!hit.normal)return {x,y};
+    const arrival=$jogo.speedAfterDistance(speed,hit.t);
+    const n=hit.normal,bounce=railBounce(dx*arrival,dy*arrival,n.nx,n.ny,n.jaw,0);
+    x+=n.nx*.04;y+=n.ny*.04;vx=bounce.vx;vy=bounce.vy;
+  }
+  return {x,y};
+}
+// Uma tabela sem contato também pode esconder a branca. Alvo espelhado
+// nas tabelas retas, depois ajusta a força pela perda no rebote.
+function bankFoulPlans(own,remaining){
+  const cue=$jogo.cueBall,R=cue.r,X=$jogo.PLAY_X,Y=$jogo.PLAY_Y,W=$jogo.PLAY_W,H=$jogo.PLAY_H;
+  const ownIds=new Set(own.map(b=>b.id)),balls=$jogo.balls.filter(b=>!b.pocketed),plans=[];
+  const rivalIds=new Set(remaining.map(b=>b.id));
+  const viewBalls=balls.filter(b=>b.isCue||b.isPenalty||ownIds.has(b.id)||rivalIds.has(b.id));
+  const goals=[];
+  for(const b of own.slice(0,5))for(const target of remaining.slice(0,5)){
+    const a=Math.atan2(b.y-target.y,b.x-target.x);
+    const x=b.x+Math.cos(a)*R*2.6,y=b.y+Math.sin(a)*R*2.6;
+    if(inside(x,y)&&!balls.some(o=>!o.isCue&&Math.hypot(x-o.x,y-o.y)<R+o.r+2)){
+      const v=defenseView({...cue,x,y},remaining,viewBalls,ownIds);
+      goals.push({x,y,score:v.open*200+v.lanes*160-v.cover*180});
+    }
+  }
+  goals.sort((a,b)=>a.score-b.score);
+  for(const g of goals.slice(0,8))for(const [axis,border] of [['x',X+R],['x',X+W-R],['y',Y+R],['y',Y+H-R]]){
+    const mx=axis==='x'?2*border-g.x:g.x,my=axis==='y'?2*border-g.y:g.y;
+    const angle=Math.atan2(my-cue.y,mx-cue.x),dx=Math.cos(angle),dy=Math.sin(angle);
+    const hit=$jogo.traceTable(cue.x,cue.y,dx,dy,R,15);
+    if(hit.type!=='rail'||!hit.normal||hit.normal.jaw)continue;
+    const hx=cue.x+dx*hit.t,hy=cue.y+dy*hit.t;
+    if(!pathClear(cue.x,cue.y,hx,hy,cue,null)||!pathClear(hx,hy,g.x,g.y,cue,null))continue;
+    const second=Math.hypot(g.x-hx,g.y-hy);
+    const power=powerForTravel(second,hit.t,.80);
+    if(power===null)continue;
+    for(const p of [power,Math.min(1,power+.025)]){
+      const check=traceBotShot(angle,p,2);
+      if(check.type!=='stop'||check.rails!==1)continue;
+      const rest=projectedRest(cue.x,cue.y,dx*$jogo.shotSpeed(p),dy*$jogo.shotSpeed(p),R,2);
+      const v=defenseView({...cue,...rest},remaining,viewBalls,ownIds);
+      plans.push({kind:'tactical-foul',angle,power:p,hit:check,score:v.open*250+v.lanes*220-v.cover*180+Math.hypot(rest.x-g.x,rest.y-g.y)*.3,precise:true});
+    }
+  }
+  return plans.sort((a,b)=>a.score-b.score);
+}
+// Toques legais: afina ou empurra uma bola própria com força calibrada;
+// a branca deve parar atrás de uma bola própria ou junto de uma tabela.
+function legalSnookerPlans(own,opponent,profile){
+  const cue=$jogo.cueBall,ownIds=new Set(own.map(b=>b.id)),plans=[];
+  for(const b of own){
+    if(b.isPenalty)continue;
+    const d=Math.hypot(b.x-cue.x,b.y-cue.y),a=Math.atan2(b.y-cue.y,b.x-cue.x),span=Math.asin(Math.min(.999,(b.r+cue.r)/d));
+    for(const cut of [-.96,-.78,-.48,0,.48,.78,.96]){
+      const angle=a+span*cut,dx=Math.cos(angle),dy=Math.sin(angle);
+      for(const travel of [38,120,250,420]){
+        const p=powerForTravel(travel,Math.max(0,d-2*cue.r),Math.max(.40,Math.abs(cut)));
+        if(p===null)continue;
+        const hit=traceBotShot(angle,p,0);if(hit.type!=='ball'||hit.ball!==b||hit.cut<.08)continue;
+        const v=hit.arrival,imp=v*hit.cut*.97;
+        const cx=b.x-hit.nx*(b.r+cue.r),cy=b.y-hit.ny*(b.r+cue.r);
+        const rest=projectedRest(cx,cy,v*dx-imp*hit.nx,v*dy-imp*hit.ny,cue.r,1);
+        const obj=projectedRest(b.x,b.y,imp*hit.nx,imp*hit.ny,b.r,1);
+        const balls=$jogo.balls.map(o=>o===b?{...o,...obj}:o);
+        const v2=defenseView({...cue,...rest},opponent,balls,ownIds);
+        const score=v2.open*230+v2.lanes*170-v2.cover*190+Math.min(1,p)*15;
+        plans.push({kind:'legal-snooker',angle,power:p,hit,score,precise:true});
+      }
+    }
+  }
+  return plans.sort((a,b)=>a.score-b.score);
+}
+
 function evaluatePlan(result,plan,profile,allowed,canTactical){
   const own=new Set(allowed.map(b=>b.id)),first=result.first;
   const ownPots=result.pocketed.filter(b=>own.has(b.id)).length;
@@ -135,8 +344,14 @@ function evaluatePlan(result,plan,profile,allowed,canTactical){
     if(!canTactical||result.scratch||first||result.pocketed.length)return 12000;
     const lowest=opponent.filter(b=>!b.isPenalty).sort((a,b)=>a.id-b.id)[0];
     if(!lowest||opponent.length<=1)return 12000;
-    const remaining=opponent.filter(b=>b!==lowest);
-    return 265+directOpportunity(result.cue,remaining,result.balls.filter(b=>b!==lowest))*900;
+    const remaining=opponent.filter(b=>b!==lowest),after=result.balls.filter(b=>b!==lowest);
+    const view=defenseView(result.cue,remaining,after,own,21);
+    const danger=directOpportunity(result.cue,remaining,after);
+    const distance=Math.min(...remaining.map(b=>Math.hypot(b.x-result.cue.x,b.y-result.cue.y)));
+    // Remove virtualmente a bola entregue pelo castigo ANTES de avaliar
+    // a defesa. A menor já boa tem pouco valor a proteger.
+    const strong=profile.id==='muito-dificil'||profile.id==='lendario';
+    return -1770+danger*820+view.open*(strong?380:180)+view.lanes*260-view.cover*(strong?260:65)-Math.min(85,distance*.12);
   }
   if(result.scratch)return 7000;
   if(!legal)return first&&!result.rail?5500:4200;
@@ -147,6 +362,25 @@ function evaluatePlan(result,plan,profile,allowed,canTactical){
     let next=0;
     if(profile.defense)next=directOpportunity(result.cue,groupBalls(result.balls,2),result.balls);
     return -1000-ownPots*270-next*270+plan.power*22;
+  }
+  if(par&&$jogo.playerParity[2]){
+    const remainingOwn=groupBalls(result.balls,2);
+    const view=defenseView(result.cue,opponent,result.balls,own,21);
+    const danger=directOpportunity(result.cue,opponent,result.balls);
+    let prepare=0;
+    for(const b of remainingOwn){
+      if(b.isPenalty)continue;
+      const original=allowed.find(o=>o.id===b.id);if(!original)continue;
+      const before=mouthDistance(original),after=mouthDistance(b);
+      if(before-after>12&&after<100&&mouthThreat(b,result.balls))
+        prepare=Math.max(prepare,Math.min(1,(before-after)/65)*Math.max(0,1-(after-30)/115));
+    }
+    const strong=profile.id==='muito-dificil'||profile.id==='lendario';
+    // Preparar a boca vale mais que um toque sem finalidade. Uma sinuca
+    // legal vale muito, especialmente quando nenhuma bola deve ser cedida.
+    const snooker=view.open===0?260+view.cover*170:0;
+    return 140+danger*680+view.open*160+view.lanes*140-view.cover*(strong?145:55)
+      -prepare*520-snooker+plan.power*120+plan.power*plan.power*500+(plan.kind==='pot'?100:0)-(plan.kind==='prepare-mouth'?prepare*90:0);
   }
   if(!profile.defense)return 350+(plan.hit?.rails||0)*12+plan.power*24;
   const danger=directOpportunity(result.cue,opponent,result.balls);
@@ -299,8 +533,49 @@ export function chooseBolinhoOpening(){
   return null;
 }
 
+// A saída do Par ou Ímpar é sempre um estouro, em qualquer nível.
+// Mira no miolo da primeira fileira REAL (as posições variam na montagem).
+// Não se aplica erro de execução depois que o taco já foi mirado.
+export function chooseParImparOpening(){
+  if($jogo.gameMode!=='par_impar'||!$jogo.openingShot)return null;
+  const cue=$jogo.cueBall;
+  const rack=$jogo.balls.filter(b=>!b.isCue&&!b.isPenalty&&!b.pocketed).sort((a,b)=>a.x-b.x);
+  if(rack.length!==14)return null;
+  const front=rack.slice(0,2).sort((a,b)=>a.y-b.y);
+  const centerX=(front[0].x+front[1].x)/2,centerY=(front[0].y+front[1].y)/2;
+  const level=Math.max(1,Math.min(6,$jogo.botLevel));
+  const effects=level<=2?[[0,0]]:level===3?[[0,-.42],[0,0]]:
+    level===4?[[.40,0],[-.40,0],[0,-.50]]:
+    level===5?[[.55,0],[-.55,0],[0,-.55],[0,0]]:
+      [[.53,-.32],[-.53,-.32],[0,-.65],[0,0]];
+  const chosen=effects[Math.floor(Math.random()*effects.length)];
+  const side=level===1?0:(Math.random()<.5?-1:1);
+  // Escolha de mira deliberada, antes da animação; o centro da fileira
+  // continua sendo o alvo, nunca a bola 1 de castigo no lado oposto.
+  const offsets=[side*cue.r*.25,0,side*cue.r*.55,-side*cue.r*.55];
+  const plans=[];
+  for(let i=0;i<offsets.length;i++){
+    const angle=Math.atan2(centerY+offsets[i]-cue.y,centerX-cue.x);
+    const hit=traceBotShot(angle,1,0);
+    if(hit.type!=='ball'||hit.ball.isPenalty||hit.cut<.65)continue;
+    const effect=i===0?chosen:effects[(effects.indexOf(chosen)+i)%effects.length];
+    plans.push({kind:'par-impar-estouro',angle,power:1,spinX:effect[0],spinY:effect[1],elevation:0});
+  }
+  const fallback=plans[0]||{kind:'par-impar-estouro',angle:Math.atan2(centerY-cue.y,centerX-cue.x),power:1,spinX:chosen[0],spinY:chosen[1],elevation:0};
+  // Bots avançados testam algumas opções legais, SEM baixar a força,
+  // para reduzir o risco de suicídio ou de matar a bola de castigo.
+  if(level<4)return fallback;
+  const deadline=Date.now()+botProfile().budget;
+  for(const p of plans){
+    const result=simulateBotShot(p,deadline);
+    if(result?.first&&!result.first.isPenalty&&!result.scratch&&!result.pocketed.some(b=>b.isPenalty))return p;
+    if(Date.now()>deadline)break;
+  }
+  return fallback;
+}
+
 export function chooseBotShot(){
-  const opening=chooseBolinhoOpening();if(opening)return opening;
+  const opening=chooseBolinhoOpening()||chooseParImparOpening();if(opening)return opening;
   const profile=botProfile(),cue=$jogo.cueBall,candidates=groupBalls($jogo.balls,2);
   const allowed=new Set(candidates),acceptable=h=>h?.type==='ball'&&allowed.has(h.ball)&&h.cut>.065&&h.arrival>.09;
   const pots=[],direct=[],banks=[],fallback=[];
@@ -327,7 +602,23 @@ export function chooseBotShot(){
     }
   }
   direct.sort((a,b)=>a.score-b.score);
+  const strategic=$jogo.gameMode==='par_impar'&&!$jogo.openingShot&&!!$jogo.playerParity[2]&&!!$jogo.playerParity[1];
+  const preparations=strategic?prepareMouthPlans(candidates,profile):[];
   if(!profile.rails){
+    if(pots.length&&!preparations.length)return ranked(pots,profile);
+    if(preparations.length){
+      const deadline=Date.now()+160;
+      for(const p of pots.slice(0,2)){
+        const r=simulateBotShot(p,deadline);if(r?.first&&candidates.some(b=>b.id===r.first.id)&&!r.scratch&&r.pocketed.some(b=>candidates.some(c=>c.id===b.id))&&!r.pocketed.some(b=>!candidates.some(c=>c.id===b.id)))return p;
+      }
+      for(const p of preparations.slice(0,3)){
+        const r=simulateBotShot(p,deadline);
+        if(r?.first&&candidates.some(b=>b.id===r.first.id)&&!r.scratch&&!r.pocketed.some(b=>b.isPenalty||!candidates.some(c=>c.id===b.id))){
+          const prepared=r.balls.find(b=>b.id===p.preparedId),old=candidates.find(b=>b.id===p.preparedId);
+          if(prepared&&(prepared.pocketed||mouthDistance(old)-mouthDistance(prepared)>12&&mouthThreat(prepared,r.balls)))return p;
+        }
+      }
+    }
     if(pots.length)return ranked(pots,profile);
     // Iniciantes não calculam tabelas nem efeitos. Podem acertar por acaso.
     if(direct.length)return ranked(direct,profile);
@@ -350,11 +641,28 @@ export function chooseBotShot(){
   }
   const curves=profile.curve&&!direct.length?findCurves(candidates,acceptable):[];
   const base=pots[0]||direct[0]||banks[0]||curves[0]||($jogo.gameMode==='par_impar'&&ranked(fallback,profile))||{angle:0,power:.12,kind:'attempt'};
-  // Variações de força e efeito usam a física real, com limite de tempo.
+  const opponent=groupBalls($jogo.balls,1);
+  const lowest=opponent.filter(b=>!b.isPenalty).sort((a,b)=>a.id-b.id)[0];
+  const canTactical=strategic&&$jogo.botLevel>=3&&opponent.length>1&&mouthThreat(lowest,$jogo.balls);
+  const strong=$jogo.botLevel>=5;
+  const remaining=canTactical?opponent.filter(b=>b!==lowest):[];
+  const tactical=canTactical?foulPlans(candidates,remaining,strong):[];
+  const tacticalBanks=canTactical&&strong?bankFoulPlans(candidates,remaining):[];
+  const legal=strategic&&$jogo.botLevel>=3?legalSnookerPlans(candidates,opponent,profile):[];
+  // A seleção mantém um orçamento de física e testa as novas estratégias
+  // logo no início, em vez de consumir todo o tempo com tacadas fortes.
   const deadline=Date.now()+profile.budget;
   const shortlist=[];
   const add=(p,extra={})=>{if(p)shortlist.push({...p,...extra});};
-  // Prioriza encaçapes e seus ajustes de força; também compara defesas.
+  if(strategic){
+    for(const p of pots.slice(0,2))add(p);
+    if(canTactical){
+      for(const p of tactical.slice(0,strong?3:2))add(p);
+      for(const p of tacticalBanks.slice(0,2))add(p);
+    }
+    for(const p of preparations.slice(0,3))add(p);
+    for(const p of legal.slice(0,3))add(p);
+  }
   add(base);
   for(const p of pots.slice(0,profile.defense?4:2))add(p);
   for(const p of curves.slice(0,3))add(p);
@@ -365,18 +673,12 @@ export function chooseBotShot(){
   }
   const sampled=direct.filter((_,i)=>i===0||i%Math.max(1,Math.floor(direct.length/8))===0);
   if(!pots.length||profile.defense)for(const p of sampled.slice(0,3))add(p);
-  const opponent=groupBalls($jogo.balls,1);
-  const lowest=opponent.filter(b=>!b.isPenalty).sort((a,b)=>a.id-b.id)[0];
-  const canTactical=profile.tacticalFoul&&$jogo.gameMode==='par_impar'&&!!$jogo.playerParity[2]&&opponent.length>1&&lowest&&directOpportunity(cue,[lowest],$jogo.balls)>.48;
-  const tactical=[];
-  if(canTactical){
-    // Testa faltas de uma bola apenas, nunca no Bolinho ou com o rival na Bola 1.
-    for(let i=0;i<16;i++){
-      const angle=i*Math.PI/8,power=i%2?.22:.12,h=traceBotShot(angle,power,0);
-      if(h.type==='stop')tactical.push({angle,power,kind:'tactical-foul',hit:h});
-    }
+  if(strategic){
+    for(const p of preparations.slice(3,8))add(p);
+    for(const p of legal.slice(3,10))add(p);
+    for(const p of tactical.slice(3,8))add(p);
+    for(const p of tacticalBanks.slice(2,5))add(p);
   }
-  if(tactical.length){const early=tactical.filter((_,i)=>i%Math.max(1,Math.floor(tactical.length/5))===0).slice(0,5);shortlist.splice(Math.min(4,shortlist.length),0,...early);shortlist.push(...tactical);}
   if(!pots.length||profile.defense)for(const p of sampled.slice(3,9)){add(p);if(profile.spin)add(p,{spinY:.43});}
   let best=base,bestValue=Infinity;
   const seen=new Set();
@@ -402,13 +704,14 @@ export function scheduleBotMoveIfNeeded() {
           $jogo.resetShotModifiersAfterShot();
           const choice=chooseBotShot();
           const defensiveOpening=choice.kind==='bolinho-defesa';
-          const burstOpening=choice.kind==='bolinho-estouro';
+          const burstOpening=choice.kind==='bolinho-estouro'||choice.kind==='par-impar-estouro';
           if(defensiveOpening&&choice.placement)applyCuePosition(choice.placement.x,choice.placement.y);
-          let angle=choice.angle+(defensiveOpening||burstOpening?0:(Math.random()-.5)*profile.error);
-          let power=defensiveOpening||burstOpening?choice.power:$jogo.clamp(choice.power+(Math.random()-.5)*profile.forceError,.10,1);
+          const precise=defensiveOpening||burstOpening||choice.precise;
+          let angle=choice.angle+(precise?0:(Math.random()-.5)*profile.error);
+          let power=precise?choice.power:$jogo.clamp(choice.power+(Math.random()-.5)*profile.forceError,.10,1);
           // Nos níveis avançados, não estrague uma rota legal com o
           // ruído aleatório de execução dos níveis iniciantes.
-          if(profile.defense && choice.hit && !choice.elevation && choice.kind!=='tactical-foul'){
+          if(!precise && profile.defense && choice.hit && !choice.elevation && choice.kind!=='tactical-foul'){
             const predicted=traceBotShot(angle,power,profile.rails);
             if(predicted.type!==choice.hit.type||
                (choice.hit.type==='ball'&&(predicted.ball!==choice.hit.ball||
