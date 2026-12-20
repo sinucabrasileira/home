@@ -2,6 +2,7 @@
 // $jogo é o contexto compartilhado (não é uma variável global do navegador).
 import { jogo as $jogo } from './estado.js';
 import { TACOS, cueProfile, cycleCue } from './tacos.js';
+import { MAX_CUE_ELEVATION } from './limites.js';
 
 export function buildGraduationMarks() {
         $jogo.graduatedMarks.innerHTML = '';
@@ -15,13 +16,15 @@ export function buildGraduationMarks() {
       }
 
 export function syncElevationUI() {
-        $jogo.cueElevation = $jogo.clamp(Math.round($jogo.cueElevation), 0, 60);
+        $jogo.cueElevation = $jogo.clamp(Math.round($jogo.cueElevation), 0, MAX_CUE_ELEVATION);
+        $jogo.elevationSlider.max = String(MAX_CUE_ELEVATION);
         $jogo.elevationSlider.value = String($jogo.cueElevation);
         $jogo.elevationValue.textContent = $jogo.cueElevation + '°';
         $jogo.angleMiniLabel.textContent = $jogo.cueElevation+'°';
-        if($jogo.elevationPreviewCue)$jogo.elevationPreviewCue.style.transform='rotate('+(-$jogo.cueElevation)+'deg)';
-        $jogo.curveHint.textContent = $jogo.cueElevation > 0
-          ? 'Combine com efeito lateral (curva).'
+        if($jogo.elevationPreviewCue)$jogo.elevationPreviewCue.style.transform='rotate('+(-$jogo.cueElevation)+'deg) scaleX('+(1-.24*$jogo.cueElevation/MAX_CUE_ELEVATION)+')';
+        $jogo.curveHint.textContent = $jogo.cueElevation > 60
+          ? 'Massê: efeito embaixo para voltar; lateral para curvar.'
+          : $jogo.cueElevation > 0 ? 'Combine com efeito lateral (curva).'
           : 'Eleve o taco + efeito lateral para dar curva.';
       }
 
@@ -84,7 +87,7 @@ export function drawPowerCue(pct) {
 export function syncPowerUI() {
         const max=cueProfile().powerMax;
         const power=$jogo.clamp(Math.round($jogo.shotPower*max),0,max);
-        $jogo.shotPower=power/max;
+        // Mostra a graduação inteira sem arredondar a força calculada pelo bot.
         $jogo.powerValue.textContent=power+' / '+max;
         $jogo.stickTrack.setAttribute('aria-valuemax',String(max));
         $jogo.stickTrack.setAttribute('aria-valuenow',String(power));
