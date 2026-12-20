@@ -1,3 +1,0 @@
-Coloque aqui suas fotografias dos jogadores, com os nomes de arquivo que desejar.
-Depois preencha o campo foto em dados/jogadores.json, por exemplo assets/jogadores/katrina.webp.
-O jogo utiliza as iniciais quando não existir foto.
