@@ -15,13 +15,16 @@ export function iniciarCatalogoBots(){
   jogo.botRoster=Object.fromEntries(BOT_LEVELS.map((p,i)=>[p.id,defaults[i].map(nome=>({nome,foto:''}))]));
   jogo.botLevel=1;jogo.botPlayer=jogo.botRoster[BOT_LEVELS[0].id][0];
   if(typeof fetch!=='function')return;
+  jogo.competitionCatalog=[];
   jogo.botCatalogPending=fetch(new URL('../dados/jogadores.json',import.meta.url),{cache:'no-cache'})
     .then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
     .then(data=>{
+      jogo.competitionCatalog=[];
       for(const p of BOT_LEVELS){
         if(!Array.isArray(data[p.id]))continue;
         const players=data[p.id].filter(x=>x&&typeof x.nome==='string'&&x.nome.trim()).map(x=>({nome:x.nome.trim().slice(0,40),foto:typeof x.foto==='string'?x.foto.trim():''}));
         if(players.length)jogo.botRoster[p.id]=players;
+        players.forEach((person,j)=>jogo.competitionCatalog.push({...person,id:"bot-"+p.id+"-"+j,level:BOT_LEVELS.indexOf(p)+1,human:false}));
       }
       jogo.renderBotSelection?.();
       warmBotAvatars();
