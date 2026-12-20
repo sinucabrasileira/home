@@ -24,17 +24,84 @@ export function iniciarCatalogoBots(){
         if(players.length)jogo.botRoster[p.id]=players;
       }
       jogo.renderBotSelection?.();
+      warmBotAvatars();
     }).catch(e=>console.warn('Catálogo local indisponível; usando jogadores padrão.',e)).finally(()=>{jogo.botCatalogPending=null;});
 }
 export function botPlayers(level=jogo.botLevel){return jogo.botRoster?.[botProfile(level).id]||[{nome:'Adversário',foto:''}];}
 export function chooseBotPlayer(level){const group=botPlayers(level);jogo.botLevel=level;jogo.botPlayer=group[Math.floor(Math.random()*group.length)];return jogo.botPlayer;}
-const avatarTokens=new WeakMap();
+// Cache compartilhado entre carretel, confirmação e placar. A foto só
+// fica pronta depois do load/decode; não recriamos pedidos a cada giro.
+const avatarTokens=new WeakMap(), photoCache=new Map();
+const initialLabel=p=>p?.nome?.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()||'🤖';
+export function avatarStatus(player){
+  if(!player?.foto)return 'missing';
+  return photoCache.get(player.foto)?.status||'pending';
+}
+export function preloadAvatar(player){
+  const src=player?.foto;if(!src)return Promise.resolve('missing');
+  if(photoCache.has(src))return photoCache.get(src).promise;
+  const img=document.createElement('img');img.alt='';img.decoding='async';
+  const entry={status:'pending',img,promise:null};
+  photoCache.set(src,entry);
+  entry.promise=new Promise(resolve=>{
+    let completed=false;
+    const finish=status=>{
+      if(completed)return;completed=true;clearTimeout(timeout);
+      entry.status=status;resolve(status);
+    };
+    const timeout=setTimeout(()=>finish('error'),12000);
+    const loaded=()=>{
+      if(typeof img.decode==='function'){
+        // Safari pode rejeitar decode mesmo com load válido.
+        img.decode().catch(()=>{}).then(()=>finish('ready'));
+      }else finish('ready');
+    };
+    img.addEventListener('load',loaded,{once:true});
+    img.addEventListener('error',()=>finish('error'),{once:true});
+    img.src=src;
+    if(img.complete&&img.naturalWidth>0)loaded();
+  });
+  return entry.promise;
+}
+// Três downloads de fundo por vez, sem travar os menus. O nível escolhido
+// tem prioridade imediata pelo showConfronto.
+function warmBotAvatars(){
+  const queue=Object.values(jogo.botRoster||{}).flat().filter(p=>p.foto);
+  async function worker(){while(queue.length)await preloadAvatar(queue.shift());}
+  const workers=Math.min(3,queue.length);
+  for(let i=0;i<workers;i++)worker();
+}
 export function setBotAvatar(el,player){
   if(!el)return;
   const token={};avatarTokens.set(el,token);
-  el.textContent=player?.nome?.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()||'🤖';
-  if(!player?.foto)return;
-  const img=document.createElement('img');img.alt='';
-  img.addEventListener('load',()=>{if(avatarTokens.get(el)!==token)return;el.textContent='';el.appendChild(img);});
-  img.addEventListener('error',()=>{});img.src=player.foto; // conserva iniciais se a foto não existir
+  const paint=()=>{
+    if(avatarTokens.get(el)!==token)return;
+    const entry=photoCache.get(player?.foto);
+    if(entry?.status==='ready'){
+      // Uma cópia do recurso já carregado/decodificado, sem piscar iniciais.
+      const img=entry.img.cloneNode?.(false)||document.createElement('img');
+      img.alt='';img.src=player.foto;
+      el.textContent='';el.appendChild(img);
+    }else el.textContent=entry?.status==='pending'?'…':initialLabel(player);
+  };
+  if(!player?.foto){paint();return;}
+  const pending=preloadAvatar(player);
+  paint();
+  if(avatarStatus(player)==='pending')pending.then(paint);
+}
+
+// No carretel, desenha os pixels já decodificados. Isso evita que
+// a criação de dois novos elementos a cada passo dispare novos loads.
+export function paintReelAvatar(el,player){
+  const entry=photoCache.get(player?.foto);
+  if(entry?.status!=='ready'){setBotAvatar(el,player);return;}
+  try{
+    const img=entry.img,canvas=document.createElement('canvas');
+    canvas.width=canvas.height=480;
+    const size=Math.min(img.naturalWidth,img.naturalHeight);
+    if(!size)throw Error('Sem dimensões');
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(img,(img.naturalWidth-size)/2,(img.naturalHeight-size)/2,size,size,0,0,480,480);
+    el.appendChild(canvas);
+  }catch(_){setBotAvatar(el,player);}
 }
