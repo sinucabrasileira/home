@@ -9,17 +9,37 @@ export function nextRollSpeed(v) {
         return Math.max(0, v - $jogo.ROLL_DECEL * smoothFactor - v * $jogo.ROLL_DRAG);
       }
 
-export function shotSpeed(power=$jogo.shotPower) {
+import { MAX_CUE_ELEVATION } from './limites.js';
+
+export function shotSpeed(power=$jogo.shotPower, elevation=$jogo.cueElevation) {
         const effectivePower=Math.max(.01,power*cueProfile().powerMax/100);
         const t=$jogo.clamp((effectivePower-.01)/.99,0,1);
         const base=$jogo.MIN_SHOT_SPEED+Math.pow(t,$jogo.POWER_EXPONENT)*($jogo.MAX_SHOT_SPEED-$jogo.MIN_SHOT_SPEED);
         const extra=Math.max(0,effectivePower-1)*$jogo.MAX_SHOT_SPEED;
-        return (base+extra) *
-          (1 - 0.28 * Math.sin($jogo.radians($jogo.cueElevation)));
+        const steep=$jogo.clamp((elevation-60)/(MAX_CUE_ELEVATION-60),0,1);
+        // Acima de 60°, parte maior da energia vai para a rotação, não
+        // para a velocidade horizontal. As tacadas antigas ficam iguais.
+        return (base+extra) * (1 - 0.28 * Math.sin($jogo.radians(elevation))) * (1-.68*steep);
       }
 
-export function shotCurve() {
-        return $jogo.spinX * cueProfile().spinGain * Math.sin($jogo.radians($jogo.cueElevation)) * (0.024 + 0.026 * (1 - Math.min(1,$jogo.shotPower*cueProfile().powerMax/100)));
+export function shotCurve(power=$jogo.shotPower) {
+        const steep=$jogo.clamp(($jogo.cueElevation-60)/25,0,1);
+        return $jogo.spinX * cueProfile().spinGain * Math.sin($jogo.radians($jogo.cueElevation)) * (0.024 + 0.026 * (1 - Math.min(1,power*cueProfile().powerMax/100))) * (1+.65*steep);
+      }
+
+// Fonte única das condições iniciais: partida, IA e guia usam os mesmos
+// componentes de velocidade e giro, incluindo a rotação de massê.
+export function cueLaunch(angle=$jogo.aimAngle,power=$jogo.shotPower) {
+        const profile=cueProfile(),a=angle;
+        const speed=shotSpeed(power);
+        const steep=$jogo.clamp(($jogo.cueElevation-60)/25,0,1);
+        const masse=steep>0&&$jogo.spinY>.08;
+        const roll=-$jogo.spinY*speed*2.05*profile.spinGain*(masse?1+2.2*steep:1);
+        return {vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+          sideSpin:$jogo.spinX*speed*profile.spinGain,sideGrip:profile.railGrip,
+          rollEffectActive:Math.abs($jogo.spinY)>1e-5,
+          rollEffectX:roll*Math.cos(a),rollEffectY:roll*Math.sin(a),masse,
+          curveRate:shotCurve(power)};
       }
 
 export function shoot(fromRemoteOrBot = false) {
@@ -45,45 +65,19 @@ export function shoot(fromRemoteOrBot = false) {
         try { $jogo.ensureAudio(); } catch (e) {}
         $jogo.setAimingState(false);
 
-        // Microvariações somente na abertura; o mesmo valor é transmitido ao adversário.
-        let breakVariation = { angle:0, speed:1 };
-        if ($jogo.openingShot) {
-          if ($jogo.matchType === 'online' && $jogo.netRole==='guest' && fromRemoteOrBot) {
-            const v = $jogo.remoteBreakVariation;
-            if (v) breakVariation = { angle:$jogo.clamp(Number(v.angle)||0,-.025,.025), speed:$jogo.clamp(Number(v.speed)||1,.96,1.04) };
-          } else if (!(fromRemoteOrBot && $jogo.matchType==='bot' && $jogo.currentPlayer===2 &&
-                       $jogo.gameMode==='bolinho' && $jogo.botLevel>1)) {
-            // A defesa de saída é calibrada. Não sorteia um desvio que
-            // destruiria o fino ou a parada atrás do bico. O estouro
-            // iniciante, jogadores humanos e Par ou Ímpar continuam aleatórios.
-            breakVariation = { angle:(Math.random()-0.5)*.05, speed:1+(Math.random()-0.5)*.08 };
-          }
-        }
+        // A aleatoriedade é somente da montagem inicial da mesa.
+        // Uma vez escolhidos o ângulo e a força, nunca são alterados.
         $jogo.openingShot = false;
         $jogo.cuePlacementAfterScratch=false;
-        $jogo.remoteBreakVariation = null;
 
         if($jogo.matchType==='online' && $jogo.netRole==='host') {
           $jogo.netSeq++;
-          if(!$jogo.netMatchSend('shot-start',{seq:$jogo.netSeq,shot:$jogo.shotPacket(),variation:breakVariation})) return;
+          if(!$jogo.netMatchSend('shot-start',{seq:$jogo.netSeq,shot:$jogo.shotPacket(),variation:{angle:0,speed:1}})) return;
         }
 
-        const speed = $jogo.shotSpeed() * breakVariation.speed;
-        $jogo.curveRate = $jogo.shotCurve();
-        // Spin ativo da branca: independente do seletor, que volta ao centro.
-        const profile=cueProfile();
-        $jogo.cueBall.sideSpin = $jogo.spinX * speed * profile.spinGain;
-        $jogo.cueBall.sideGrip=profile.railGrip;
-        const angle = $jogo.aimAngle + breakVariation.angle;
-        $jogo.cueBall.vx = Math.cos(angle) * speed;
-        $jogo.cueBall.vy = Math.sin(angle) * speed;
-        // A rotação horizontal da branca é guardada em unidades de
-        // velocidade equivalente de rolamento (R * omega).
-        // O seletor tem Y positivo para baixo: puxadinha = giro negativo.
-        const rollSpeed = -$jogo.spinY * speed * 2.05 * profile.spinGain;
-        $jogo.cueBall.rollEffectActive = Math.abs($jogo.spinY) > 1e-5;
-        $jogo.cueBall.rollEffectX = rollSpeed * Math.cos(angle);
-        $jogo.cueBall.rollEffectY = rollSpeed * Math.sin(angle);
+        const {curveRate,...motion}=cueLaunch($jogo.aimAngle,$jogo.shotPower);
+        $jogo.curveRate=curveRate;
+        Object.assign($jogo.cueBall,motion);
         $jogo.firstHitBall = null;
         $jogo.hitRailBeforeFirstBall = false;
         $jogo.pocketedThisTurn = [];
@@ -302,7 +296,7 @@ export function stepPhysics(simulation=false) {
         }
 
         for (let s = 0; s < subSteps; s++) {
-          advanceCueRoll($jogo.cueBall, 1 / subSteps, Boolean($jogo.firstHitBall));
+          advanceCueRoll($jogo.cueBall, 1 / subSteps, Boolean($jogo.firstHitBall)||$jogo.cueBall.masse===true);
           const previous = new Map();
           for (const b of $jogo.balls) {
             if (b.pocketed) continue;
@@ -393,7 +387,7 @@ export function stepPhysics(simulation=false) {
           if (b.pocketed) { if (b.fall) anyMoving = true; continue; }
           const speed = Math.hypot(b.vx, b.vy), next = $jogo.nextRollSpeed(speed);
           const activeRoll = b.isCue && b.rollEffectActive;
-          const coupled = activeRoll && Boolean($jogo.firstHitBall);
+          const coupled = activeRoll && (Boolean($jogo.firstHitBall)||b.masse===true);
           const rolling = activeRoll && Math.hypot(b.rollEffectX-b.vx,b.rollEffectY-b.vy)<0.04;
           if (next < $jogo.STOP_SPEED) {
             b.vx = b.vy = 0;
@@ -414,6 +408,7 @@ export function stepPhysics(simulation=false) {
           $jogo.cueBall.sideSpin = 0;
           $jogo.cueBall.sideGrip=1;
           $jogo.cueBall.rollEffectActive = false;
+          $jogo.cueBall.masse=false;
           $jogo.cueBall.rollEffectX = $jogo.cueBall.rollEffectY = 0;
           $jogo.curveRate = 0;
           if(simulation)return; // Previsão do bot: nunca avaliar regras ou alterar placar.
