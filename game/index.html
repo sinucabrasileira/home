@@ -92,11 +92,27 @@
 
         <div class="back-row"><button id="backFromX1" class="secondary-button" type="button">← Voltar</button></div>
       </div>
+      <div id="stepCompetitionNetwork" class="hidden competition-view">
+        <h2>Escolha como competir</h2>
+        <div class="mode-grid">
+          <button id="compChooseOnline" class="mode-card" type="button"><strong>Online</strong><span>Crie ou entre em uma sala de competição.</span></button>
+          <button id="compChooseOffline" class="mode-card" type="button"><strong>Jogadores Offline</strong><span>Dispute campeonatos, torneios e copas contra jogadores do catálogo.</span></button>
+        </div>
+        <div class="back-row"><button id="backFromCompNetwork" class="secondary-button">← Voltar</button></div>
+      </div>
+      <div id="stepCompetitionOnline" class="hidden competition-view">
+        <h2>Competição online</h2>
+        <div class="mode-grid">
+          <button id="compCreateRoom" class="mode-card" type="button"><strong>Criar sala</strong><span>Defina as condições da competição.</span></button>
+          <button id="compJoinRoom" class="mode-card" type="button"><strong>Entrar em sala</strong><span>Use o código recebido.</span></button>
+        </div>
+        <div id="compJoinPanel" class="competition-join hidden"><label for="compJoinCode">Código da sala</label><div><input id="compJoinCode" maxlength="6" placeholder="ABC123" autocomplete="off"><button id="compJoin" class="btn-game">Entrar</button></div><p id="compJoinStatus" role="status"></p></div>
+        <div class="back-row"><button id="backFromCompOnline" class="secondary-button">← Voltar</button></div>
+      </div>
       <div id="stepCompetitionSetup" class="hidden competition-view">
-        <h2>Nova competição</h2>
+        <h2>Nova competição</h2><p id="compSetupNetwork" class="competition-note"></p><input type="hidden" id="compNetwork" value="offline">
         <div class="competition-form">
           <label>Formato<select id="compFormat"><option value="campeonato">Campeonato · Pontos corridos</option><option value="torneio">Torneio · Mata-mata</option><option value="copa">Copa · Grupos e mata-mata</option></select></label>
-          <label>Participantes<select id="compNetwork"><option value="offline">Jogadores Offline</option><option value="online">Jogadores Online · Sala</option></select></label>
           <label>Quantidade<select id="compCount"></select></label>
           <label>Modalidade<select id="compMode"><option value="par_impar">Par ou Ímpar</option><option value="bolinho">Bolinho</option></select></label>
           <label>Mesa<select id="compTable"><option value="mole">Mole</option><option value="media">Média</option><option value="dura">Dura</option></select></label>
@@ -104,10 +120,9 @@
           <label>Inscrição por jogador<input id="compEntry" type="number" min="0" step="1" value="10"></label>
           <label id="compOnlineOptions" class="hidden">Início da sala<select id="compDelay"><option value="0">Quando completar / manual</option><option value="1">Em 1 minuto</option><option value="5">Em 5 minutos</option><option value="10">Em 10 minutos</option></select></label>
         </div>
-        <div class="competition-prize"><small>Premiação líquida</small><strong id="compPool"></strong><div><span>🥇 <b id="compPrize1"></b></span><span>🥈 <b id="compPrize2"></b></span><span>🥉 <b id="compPrize3"></b></span></div></div>
+        <div class="competition-prize"><small>Premiação líquida</small><strong id="compPool"></strong><div><span>🥇 <b id="compPrize1"></b></span><span>🥈 <b id="compPrize2"></b></span><span id="compPrizeThird">🥉 <b id="compPrize3"></b></span></div></div>
         <p id="compFunds" class="competition-note"></p><p id="compStatus" role="status"></p>
         <div class="competition-actions"><button id="backFromCompSetup" class="secondary-button">← Voltar</button><button id="compStart" class="btn-game">Confirmar inscrição</button></div>
-        <div class="competition-join"><label for="compJoinCode">Já tem um código de sala?</label><div><input id="compJoinCode" maxlength="6" placeholder="ABC123" autocomplete="off"><button id="compJoin" class="secondary-button">Entrar na sala</button></div></div>
       </div>
       <div id="stepCompetitionRoom" class="hidden competition-view">
         <h2>Sala de competição</h2>
@@ -121,7 +136,7 @@
       <div id="stepCompetitionDashboard" class="hidden competition-view">
         <h2 id="compDashTitle">Competição</h2><p id="compDashMeta" class="competition-note"></p>
         <p id="compDashPrize" class="competition-prize-inline"></p>
-        <div class="competition-next"><small>Próximo confronto</small><strong id="compNextMatch"></strong><p id="compDashStatus" role="status"></p><button id="compPlay" class="btn-game">Jogar</button></div>
+        <div class="competition-next"><small>Próximo confronto</small><strong id="compNextMatch"></strong><p id="compDashStatus" role="status"></p><div class="competition-next-actions"><button id="compPlay" class="btn-game">Jogar</button><button id="compWatch" class="btn-game hidden">Assistir partida</button><button id="compSkip" class="secondary-button hidden">Pular partida</button></div></div>
         <div id="compDashMain"></div>
         <div class="competition-actions"><button id="compExit" class="secondary-button">Abandonar competição</button></div>
       </div>
@@ -358,6 +373,7 @@
         <button id="closeMatchMenuBtn" class="secondary-button" type="button" aria-label="Fechar menu">✕</button>
       </div>
       <div class="match-menu-list">
+        <button id="menuSkipSpectator" class="match-menu-item hidden" type="button"><strong>Pular restante do confronto</strong><small>Simula o restante e volta à competição.</small></button>
         <button id="menuResignBtn" class="match-menu-item danger" type="button">
           <strong>Desistir</strong>
           <small>Encerra a partida e entrega a vitória ao adversário.</small>
