@@ -82,3 +82,18 @@
 @media(max-width:520px){.competition-form{gap:8px}.competition-form label{font-size:11px}.competition-form select{font-size:11px}.competition-home-card{min-height:125px!important}.competition-table th,.competition-table td{padding:5px 2px;font-size:10px}.competition-avatar{width:25px;height:25px}.competition-person{font-size:11px}}
 /* O diálogo de confirmação também precisa ficar sobre o painel do campeonato. */
 #confirmActionModal{z-index:130}
+
+/* Configuração compacta e fluxo de entrada separado. */
+#stepCompetitionSetup h2{margin-bottom:4px;font-size:clamp(23px,3.5vw,29px)}
+#compSetupNetwork{margin:0 0 12px;color:#9ce4b0;font-weight:700}
+#stepCompetitionSetup .competition-form{gap:8px 12px}
+#stepCompetitionSetup .competition-form input,#stepCompetitionSetup .competition-form select{padding:8px 9px}
+#stepCompetitionSetup .competition-prize{margin:12px 0 4px;padding:9px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);align-items:center;column-gap:12px;text-align:left}
+#stepCompetitionSetup .competition-prize>small{grid-column:1;grid-row:1;font-size:11px}
+#stepCompetitionSetup .competition-prize>strong{grid-column:1;grid-row:2;font-size:22px;line-height:1.1;margin:3px 0 0;overflow-wrap:anywhere}
+#stepCompetitionSetup .competition-prize>div{grid-column:2;grid-row:1 / span 2;font-size:13px;flex-wrap:wrap;justify-content:space-evenly}
+#stepCompetitionSetup .competition-actions{margin:10px 0 0}
+#compStatus:empty,#compJoinStatus:empty{display:none}
+#compJoinStatus{color:#e6c47e;font-size:12px}
+.competition-next-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px}
+@media(max-width:400px){#stepCompetitionSetup .competition-prize{grid-template-columns:1fr;text-align:center}#stepCompetitionSetup .competition-prize>div{grid-column:1;grid-row:3;margin-top:8px}}
