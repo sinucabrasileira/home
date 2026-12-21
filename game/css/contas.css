@@ -1,0 +1,102 @@
+/* Acesso e carteira — isolados dos controles e da mesa. */
+#authScreen{position:fixed;inset:0;z-index:150;background:radial-gradient(ellipse at 18% 18%,#244a32,#101d17 47%,#060a08);display:grid;place-items:center;padding:20px;overflow:auto}
+.auth-shell{width:min(900px,100%);display:grid;grid-template-columns:1fr 1fr;border:1px solid #395947;border-radius:24px;overflow:hidden;background:#101a15;box-shadow:0 24px 80px #0008;margin:auto}
+.auth-brand{padding:42px 34px;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(ellipse at 15% 5%,#365d37,#142d20 60%,#0d2318);border-right:1px solid #355743;position:relative}
+.auth-ball{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 22%,#838d87,#171c1a 33%,#000 72%);box-shadow:0 8px 15px #0007;margin-bottom:18px}
+.auth-ball span{display:grid;place-items:center;background:#fff9ed;color:#121713;font-weight:900;width:34px;height:34px;border-radius:50%;font-size:23px}
+.auth-brand-name{font-size:14px;letter-spacing:.12em;font-weight:850;color:#e9f8ee}.auth-brand-name span{color:#80dca1}
+.auth-brand h1{font-size:clamp(28px,4vw,43px);line-height:1.12;letter-spacing:-.045em;margin:18px 0 12px}.auth-brand p{font-size:14px;line-height:1.6;color:#b6cabb;margin:0 0 24px}
+.auth-perk{display:flex;align-items:center;gap:12px;border:1px solid #9c8046;background:#c5a64d12;border-radius:14px;padding:12px}.auth-perk>span{font-size:26px;font-weight:850;color:#f7d789}.auth-perk strong{font-size:13px}.auth-perk small{margin-top:4px;color:#d5c69d}
+.auth-content{padding:32px;min-width:0}.auth-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid #345344;background:#0b140f;padding:4px;border-radius:12px;gap:4px}.auth-tabs button{border:0;background:transparent;color:#a8c3b0;border-radius:8px;padding:11px;font-weight:750}.auth-tabs button[aria-selected=true]{background:#254734;color:#b9f5ca}
+.auth-content h2{font-size:25px;margin:22px 0 18px;letter-spacing:-.04em}.auth-content form{display:grid;gap:13px}.auth-content label{display:grid;gap:6px;font-size:13px;font-weight:650;color:#c3d6c9}.auth-content input{width:100%;min-width:0;background:#0b140f;color:#fff;border:1px solid #385142;border-radius:10px;padding:12px;font-size:16px;user-select:text}
+.auth-primary{border:1px solid #8ce4ac;background:linear-gradient(135deg,#a5f6ba,#50bd79);color:#10231a;font-weight:850;padding:12px 16px;border-radius:10px;box-shadow:0 4px 12px #61cb7e22}.auth-primary:disabled{opacity:.55;cursor:default}.auth-primary:focus-visible{outline:2px solid white;outline-offset:3px}#authMessage{font-size:12px;line-height:1.4;color:#ffb6a5;margin:0;min-height:0}#authMessage:empty{display:none}.auth-note{line-height:1.5;font-size:11px;margin-top:18px;color:#97ada0}
+.account-panel{background:#101d17;border:1px solid #3b5b47;border-radius:16px;padding:14px;text-align:left;margin:14px 0 18px}.account-top{display:flex;align-items:center;gap:10px}.account-avatar{width:38px;height:38px;border-radius:12px;background:#294a35;display:grid;place-items:center;font-weight:850;color:#a9f6bf;flex-shrink:0}.account-identity{flex:1;min-width:0;overflow:hidden}.account-identity strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-identity small{margin-top:3px}.account-top button{color:#b4c7ba;border:1px solid #3b5546;background:transparent;border-radius:8px;padding:8px 11px;font-size:12px}
+.account-wallet{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;margin-top:12px;border:1px solid #71603c;border-radius:12px;background:linear-gradient(120deg,#352b19,#1c241a);font-variant-numeric:tabular-nums}.account-wallet #walletHome{color:#ffdb88;font-size:32px;line-height:1.25;display:block;letter-spacing:-.04em}.account-wallet small{font-size:11px}.claim-box{text-align:center}.claim-box small{margin-top:6px}.claim-box button{min-width:150px;font-size:13px}
+.account-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.account-stats>div{background:#15251c;border-radius:8px;padding:8px;text-align:center}.account-stats small{font-size:10px}.account-stats strong{display:block;font-size:18px;margin-top:4px}.positive{color:#91efa9}.negative{color:#ffab9d}.account-history{margin-top:10px}.account-history summary{font-size:12px;color:#b5d4bd;cursor:pointer;padding:6px 0}.account-history ul{list-style:none;padding:0;margin:6px 0 0;max-height:180px;overflow:auto}.account-history li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 4px;border-top:1px solid #304439;font-size:12px}.account-history li small{margin-top:4px}.account-history li span{font-weight:800}
+.series-choice{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 16px;color:#b6d4be;font-size:13px;font-weight:700}.series-choice select{min-width:140px;background:#13251b;border:1px solid #436c52;border-radius:9px;color:#eaffef;padding:9px;font:inherit}#seriesScore{color:#98e7af;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:620px){#authScreen{padding:12px}.auth-shell{grid-template-columns:1fr;border-radius:18px}.auth-brand{padding:22px;border-right:0;border-bottom:1px solid #355743}.auth-ball{width:44px;height:44px;margin-bottom:9px}.auth-ball span{width:22px;height:22px;font-size:14px}.auth-brand h1{font-size:26px;margin:10px 0}.auth-brand p{margin-bottom:12px;font-size:12px}.auth-perk{padding:8px}.auth-content{padding:20px}.account-panel{padding:10px}.account-stats small{font-size:9px}.account-wallet{padding:10px}.claim-box button{min-width:112px;padding:10px}}
+@media (orientation:landscape) and (max-height:540px){#authScreen{padding:8px}.auth-shell{grid-template-columns:1fr 1fr;border-radius:14px}.auth-brand{padding:20px}.auth-brand h1{font-size:26px}.auth-brand p{font-size:12px;margin-bottom:12px}.auth-ball{width:48px;height:48px;margin-bottom:8px}.auth-ball span{width:24px;height:24px;font-size:16px}.auth-content{padding:16px}.auth-content h2{margin:10px 0;font-size:22px}.auth-content form{gap:8px}.auth-content input{padding:8px}.auth-note{margin-top:8px}}
+
+.online-stake-box{margin:0 auto 14px;max-width:390px;display:grid;grid-template-columns:1fr minmax(90px,120px);align-items:center;gap:8px;padding:12px 14px;background:#172a20;border:1px solid #44634d;border-radius:10px;text-align:left}
+.online-stake-box label{font-size:13px;font-weight:700;color:#cde4d3}.online-stake-box input{min-width:0;width:100%;font-size:16px;text-align:center;font-variant-numeric:tabular-nums;color:#f5d58d}.online-stake-box small{grid-column:1/-1;font-size:11px;line-height:1.35;color:#c7d9cb}.online-stake-box small.stake-error,#peerOfferWallet.stake-error{color:#ffb3a6}.online-stake-box input[aria-invalid="true"]{border-color:#e59886}
+.match-type-grid .mode-card:disabled{opacity:.48;cursor:not-allowed;transform:none}
+
+/* Condições do desafio recebido: rótulos separados, valores legíveis. */
+#peerOffer .challenge-details{display:grid;gap:0;margin:0;padding:0;border:1px solid #344d40;border-radius:10px;overflow:hidden;background:#111f18}
+#peerOffer .challenge-detail{display:grid;grid-template-columns:minmax(105px, .9fr) minmax(0, 1.25fr);align-items:center;gap:8px 14px;padding:10px 12px;border-bottom:1px solid #30443a}
+#peerOffer .challenge-detail:last-child{border-bottom:0}
+#peerOffer .challenge-detail dt{font-size:12px;line-height:1.3;color:#a8c0b0;font-weight:600;margin:0}
+#peerOffer .challenge-detail dd{font-size:14px;line-height:1.3;color:#edf6ef;font-weight:750;text-align:right;margin:0;overflow-wrap:anywhere}
+#peerOffer .challenge-player dd{font-size:16px;color:#aaf3bf}
+#peerOffer .challenge-entry{background:#273023}
+#peerOffer .challenge-entry dd{color:#f4d58a}
+#peerOffer .challenge-prize{background:#233c2b}
+#peerOffer .challenge-prize dt,#peerOffer .challenge-prize dd{color:#aaf3bf}
+#peerOffer .challenge-prize dd{font-size:17px}
+#peerOfferWallet{padding:0 2px;font-size:12px;line-height:1.4;color:#c7d9cb}
+#peerOfferWallet.stake-error{color:#ffb3a6}
+@media(max-width:500px){#peerOffer .challenge-detail{padding:8px;gap:6px;grid-template-columns:minmax(90px,.9fr) minmax(0,1.25fr)}#peerOffer .challenge-detail dt{font-size:11px}#peerOffer .challenge-detail dd{font-size:13px}}
+
+/* Escolha de dificuldade — sem revelar nomes ou habilidades antes da roleta. */
+#botConfigBox #botGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 0}
+#botGrid .bot-level-card{
+  --level:#81d9a4;--level-rgb:129,217,164;
+  position:relative;display:grid;gap:12px;min-width:0;text-align:left;
+  border:1px solid rgba(var(--level-rgb),.34);border-radius:14px;padding:14px;
+  background:linear-gradient(135deg,rgba(var(--level-rgb),.10),transparent 65%),#14221b;
+  box-shadow:0 4px 12px #0003;transition:border-color .18s,background .18s,transform .18s;
+}
+#botGrid .bot-level-muito-facil{--level:#9be5ad;--level-rgb:155,229,173}
+#botGrid .bot-level-facil{--level:#69d9a0;--level-rgb:105,217,160}
+#botGrid .bot-level-normal{--level:#87c9ec;--level-rgb:135,201,236}
+#botGrid .bot-level-dificil{--level:#efbd77;--level-rgb:239,189,119}
+#botGrid .bot-level-muito-dificil{--level:#f2a1a0;--level-rgb:242,161,160}
+#botGrid .bot-level-lendario{--level:#f4d58b;--level-rgb:244,213,139}
+#botGrid .bot-level-card:not(:disabled):hover{transform:translateY(-2px);border-color:var(--level);background:linear-gradient(135deg,rgba(var(--level-rgb),.17),transparent 65%),#1a2b21}
+#botGrid .bot-level-card:not(:disabled):active{transform:translateY(0)}
+#botGrid .bot-level-card:focus-visible{outline:2px solid var(--level);outline-offset:3px}
+#botGrid .bot-level-card:disabled{opacity:.45;cursor:not-allowed}
+#botGrid .bot-card-name{
+  display:block;min-width:0;font-size:clamp(15px,2.5vw,22px);letter-spacing:-.025em;
+  font-weight:850;line-height:1.15;color:var(--level);border-left:3px solid var(--level);padding-left:9px;
+}
+#botGrid .bot-card-terms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px}
+#botGrid .bot-card-amount{display:grid;min-width:0;align-content:start;justify-items:start;gap:3px;border-radius:9px;padding:8px 10px;background:#0d1913;border:1px solid #2b4436}
+#botGrid .bot-card-amount small{margin:0;color:#aabfb1;font-size:11px;font-weight:650;line-height:1.2}
+#botGrid .bot-card-number{font-size:clamp(22px,3.6vw,32px);font-weight:850;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums;color:#f0f8f2}
+#botGrid .bot-card-unit{font-size:10px;color:#acc1b3}
+#botGrid .bot-card-prize{background:linear-gradient(145deg,#263a29,#19291e);border-color:#626044}
+#botGrid .bot-card-prize .bot-card-number{color:#f4d58b}
+#botGrid .bot-card-prize small,#botGrid .bot-card-prize .bot-card-unit{color:#d8cba7}
+@media(max-width:520px){
+  #botConfigBox #botGrid{gap:8px;margin-top:12px}
+  #botGrid .bot-level-card{padding:10px;gap:9px;border-radius:11px}
+  #botGrid .bot-card-terms{gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  #botGrid .bot-card-amount{padding:6px 5px}
+  #botGrid .bot-card-amount small{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:600px){
+  #botConfigBox #botGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+  #botGrid .bot-level-card{padding:8px;gap:6px;border-radius:10px}
+  #botGrid .bot-card-name{font-size:16px}
+  #botGrid .bot-card-number{font-size:22px}
+  #botGrid .bot-card-amount{padding:5px 7px}
+}
+@media(prefers-reduced-motion:reduce){#botGrid .bot-level-card{transition:none}}
+/* Preserve o avatar no placar. */
+.scoreboard .player-icon img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.scoreboard .player-icon:has(img){overflow:hidden}
+
+/* Escolha simples: um único bloco por nível, sem antecipar o prêmio. */
+#botGrid .bot-level-card{justify-items:center;text-align:center;gap:7px;padding:15px 10px}
+#botGrid .bot-card-name{border:0;padding:0;text-align:center}
+#botGrid .bot-card-amount{width:100%;background:none;border:0;padding:0;justify-items:center;gap:4px}
+#botGrid .bot-card-amount small{font-size:11px;font-weight:600}
+#botGrid .bot-card-number{font-size:clamp(29px,5vw,43px);color:var(--level);line-height:1}
+@media(orientation:landscape) and (max-height:540px){#botGrid .bot-level-card{padding:8px;gap:5px}#botGrid .bot-card-number{font-size:27px}}
+
+.relay-account summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.relay-account summary span{font-size:11px;color:#8ed6a2;font-weight:650}
+.relay-account .relay-opt{display:flex;align-items:center;gap:8px;padding:8px 0;font-size:13px;font-weight:650;cursor:pointer}
+.relay-account .relay-opt input{width:17px;height:17px;accent-color:#43c77a}
+.relay-account>small{display:block;color:#b3c7bb;font-size:11px;line-height:1.4;padding-bottom:8px}

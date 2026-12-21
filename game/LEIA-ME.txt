@@ -1,0 +1,17 @@
+SINUCA BRASILEIRA — PRÓXIMO CONFRONTO COM AVATARES
+
+Substitua:
+  js/competicao-ui.js
+  css/competicoes.css
+
+Requer a atualização anterior do ranking de estrelas. Não é necessário
+modificar index.html, ranking.js, ranking.css, fotos, dados ou outros arquivos.
+
+O painel Próximo confronto usa dois lados de largura igual, com X central,
+foto com borda e seis estrelas, nome e nível. O nome inteiro é preservado;
+quando não couber, aparece reticências (passe o mouse para ver o nome completo).
+Em telas muito estreitas, as fotos ficam acima dos nomes.
+Assistir, Pular e Jogar continuam com a lógica anterior.
+
+Testes automatizados da estrutura e competições offline/online passaram.
+O visual em navegador real não foi conferido neste ambiente.

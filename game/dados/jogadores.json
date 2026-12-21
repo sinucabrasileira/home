@@ -1,0 +1,90 @@
+{
+  "muito-facil": [
+    {
+      "nome": "Cobrador",
+      "foto": "dados/cobrador.webp"
+    },
+    {
+      "nome": "Ikaro",
+      "foto": "dados/ikaro.webp"
+    },
+    {
+      "nome": "Coelho",
+      "foto": "dados/coelho.webp"
+    }
+  ],
+  "facil": [
+    {
+      "nome": "Lobisomem",
+      "foto": "dados/lobisomen.webp"
+    },
+    {
+      "nome": "Katrina",
+      "foto": "dados/katrina.webp"
+    },
+    {
+      "nome": "Nego Wallyson",
+      "foto": "dados/nego_wallyson.webp"
+    }
+  ],
+  "normal": [
+    {
+      "nome": "Lambe Lambe",
+      "foto": "dados/lambe_lambe.webp"
+    },
+    {
+      "nome": "João Paulo Gladiador",
+      "foto": "dados/joao_paulo_gladiador.webp"
+    },
+    {
+      "nome": "William de Foz",
+      "foto": "dados/william_foz.webp"
+    }
+  ],
+  "dificil": [
+    {
+      "nome": "Moranguinho",
+      "foto": "dados/moranguinho.webp"
+    },
+    {
+      "nome": "Lorin de Fortaleza",
+      "foto": "dados/lorin_fortaleza.webp"
+    },
+    {
+      "nome": "Noel",
+      "foto": "dados/noel.webp"
+    }
+  ],
+  "muito-dificil": [
+    {
+      "nome": "Pernambuquinho",
+      "foto": "dados/pernambuquinho.webp"
+    },
+    {
+      "nome": "Cobrinha",
+      "foto": "dados/cobrinha.webp"
+    },
+    {
+      "nome": "Brinquinho",
+      "foto": "dados/brinquinho.webp"
+    }
+  ],
+  "lendario": [
+    {
+      "nome": "Baianinho",
+      "foto": "dados/baianinho.webp"
+    },
+    {
+      "nome": "Felipinho",
+      "foto": "dados/felipinho.webp"
+    },
+    {
+      "nome": "Gugu Sem Medo",
+      "foto": "dados/gugu_sem_medo.webp"
+    },
+    {
+      "nome": "Maycon",
+      "foto": "dados/maycon.webp"
+    }
+  ]
+}
